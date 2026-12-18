@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useUniverse, type ArchiveTabId, type Lang } from '../state/universe'
 import { LANGS } from '../i18n'
 import { CHRONICLE_ACTS } from '../data/chronicles'
@@ -8,7 +8,6 @@ import { CanonLore } from './CanonLore'
 import { SonicArchive } from './SonicArchive'
 import { ArchiveLetters } from './ArchiveLetters'
 import { Doors } from './Doors'
-import { DriveVault } from './DriveVault'
 import { ArchitectsCodex } from './ArchitectsCodex'
 import { EcosystemHub } from './EcosystemHub'
 import { audio } from '../audio/engine'
@@ -18,6 +17,8 @@ import {
   RECOVERED_EDITIONS,
   ZION_ORIGINAL_HTML_URL,
 } from '../data/editions'
+
+const DriveVault = lazy(() => import('./DriveVault').then((module) => ({ default: module.DriveVault })))
 
 type DrawerTab = ArchiveTabId
 
@@ -458,7 +459,11 @@ export function ArchiveDrawer() {
             {tab === 'hub' && <EcosystemHub onCloseDrawer={close} />}
             {tab === 'script' && <ScriptTeleprompter />}
             {tab === 'versions' && <RecoveredVersionsPanel onLaunch={close} />}
-            {tab === 'drive' && <DriveVault />}
+            {tab === 'drive' && (
+              <Suspense fallback={<div className="drive-skeleton" role="status">Cargando Vault…</div>}>
+                <DriveVault />
+              </Suspense>
+            )}
             {tab === 'architects' && <ArchitectsCodex />}
 
             {tab === 'chronicle' && (
