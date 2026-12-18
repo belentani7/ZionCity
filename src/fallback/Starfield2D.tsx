@@ -52,8 +52,11 @@ export function Starfield2D() {
     canvas.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
 
     let lastT = performance.now()
+    let localElapsed = useUniverse.getState().voyage.elapsedSec
+    let lastStoreSync = 0
     const draw = (t: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (t - lastT) / 1000))
       lastT = t
@@ -61,10 +64,26 @@ export function Starfield2D() {
       const s = useUniverse.getState()
       const p = PALETTES[s.palette]
 
-      if (s.voyage.playing && !s.reducedMotion && s.voyage.audioSourceMode !== 'file') {
-        const nextSec = (s.voyage.elapsedSec + dt) % Math.max(10, s.voyage.durationSec)
-        if (Math.abs(nextSec - s.voyage.elapsedSec) > 0.12) {
-          s.setVoyage({ elapsedSec: nextSec })
+      const duration = Math.max(10, s.voyage.durationSec)
+      if (s.voyage.audioSourceMode === 'file' && audio.hasFile()) {
+        localElapsed = audio.getFileTime()
+      } else {
+        if (Math.abs(localElapsed - s.voyage.elapsedSec) > 0.35) {
+          localElapsed = s.voyage.elapsedSec
+        }
+        if (s.voyage.playing && !s.reducedMotion) {
+          localElapsed = (localElapsed + dt) % duration
+        }
+      }
+      if (t - lastStoreSync >= 100) {
+        lastStoreSync = t
+        if (Math.abs(localElapsed - s.voyage.elapsedSec) > 0.01) {
+          s.setVoyage({ elapsedSec: localElapsed })
+          if (s.edition !== 'chronicle_scroll') {
+            const progress = Math.min(1, Math.max(0, localElapsed / duration))
+            s.setProgress(progress)
+            s.setChapter(Math.min(3, Math.floor(progress * 4)))
+          }
         }
       }
 
@@ -131,6 +150,8 @@ export function Starfield2D() {
       canvas.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      if (dragging) up()
     }
   }, [])
 
