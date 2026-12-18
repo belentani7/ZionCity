@@ -1,0 +1,39 @@
+name: ZionCity verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zioncity-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run build
+      - name: Verify recovered editions and audio
+        shell: bash
+        run: |
+          test -s dist/index.html
+          test -s dist/assets/noiacore_labs.html
+          test -s dist/assets/aistudio/BELENTANI_ZION_OUTTA_SPACE_e60e39ec.html
+          test -s dist/assets/aistudio/Antes_de_tudo_6c2a7d67.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zioncity-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
