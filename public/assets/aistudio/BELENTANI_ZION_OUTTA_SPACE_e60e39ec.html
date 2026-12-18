@@ -98,10 +98,7 @@ document.getElementById('fullscreenBtn').addEventListener('click',async()=>{try{
 
     if (!supportsWebGL()) {
       fail(new Error("WebGL no está disponible en este navegador o equipo."));
-      throw new Error("WebGL unavailable");
-    }
-
-    try {
+    } else try {
       const clock = new THREE.Clock();
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0x000000, 0.014);
