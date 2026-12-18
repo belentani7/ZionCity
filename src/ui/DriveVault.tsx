@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DRIVE_SCOPES,
   clearAccessTokenCache,
@@ -94,6 +94,10 @@ export function DriveVault() {
   const [fileContent, setFileContent] = useState('')
   const [fileMime, setFileMime] = useState('text/plain')
   const [loadingContent, setLoadingContent] = useState(false)
+  const [readComplete, setReadComplete] = useState(false)
+  const [fileTruncated, setFileTruncated] = useState(false)
+  const readSequence = useRef(0)
+  const listSequence = useRef(0)
   const [isEditing, setIsEditing] = useState(false)
   const [draftContent, setDraftContent] = useState('')
 
@@ -127,16 +131,18 @@ export function DriveVault() {
         setNeedsAuth(true)
         return
       }
+      const request = ++listSequence.current
       setLoadingFiles(true)
       setErrorMsg(null)
       try {
         const res = await listDriveFiles(token, searchText, appendToken)
+        if (request !== listSequence.current || token !== getAccessToken()) return
         setFiles((prev) => (appendToken ? [...prev, ...res.files] : res.files))
         setNextPageToken(res.nextPageToken)
       } catch (err) {
-        handleApiError(err)
+        if (request === listSequence.current && token === getAccessToken()) handleApiError(err)
       } finally {
-        setLoadingFiles(false)
+        if (request === listSequence.current) setLoadingFiles(false)
       }
     },
     [handleApiError]
@@ -151,7 +157,11 @@ export function DriveVault() {
         void fetchFiles('')
       }
     })
-    return unsub
+    return () => {
+      ++readSequence.current
+      ++listSequence.current
+      unsub()
+    }
   }, [fetchFiles])
 
   const onSignIn = async () => {
@@ -173,7 +183,19 @@ export function DriveVault() {
   }
 
   const onSignOut = async () => {
+    ++readSequence.current
+    ++listSequence.current
     await logout()
+    clearInjectedDriveLore()
+    setPendingAction(null)
+    setReadComplete(false)
+    setFileTruncated(false)
+    setDraftContent('')
+    setLoadingContent(false)
+    setLoadingFiles(false)
+    setNextPageToken(undefined)
+    setIsEditing(false)
+    setHtmlPreviewOpen(false)
     setUser(null)
     setNeedsAuth(true)
     setFiles([])
@@ -185,7 +207,14 @@ export function DriveVault() {
   }
 
   const openFile = async (file: DriveFileItem) => {
+    const request = ++readSequence.current
     setSelectedFile(file)
+    setFileContent('')
+    setDraftContent('')
+    setFileMime(file.mimeType)
+    setReadComplete(false)
+    setFileTruncated(false)
+    setLoadingContent(false)
     setIsEditing(false)
     setHtmlPreviewOpen(false)
     if (!isReadableDriveMime(file.mimeType)) {
@@ -201,14 +230,17 @@ export function DriveVault() {
     setLoadingContent(true)
     setErrorMsg(null)
     try {
-      const { text, exportedMime } = await readDriveFileContent(token, file)
+      const { text, exportedMime, truncated } = await readDriveFileContent(token, file)
+      if (request !== readSequence.current || token !== getAccessToken()) return
+      setReadComplete(true)
+      setFileTruncated(truncated)
       setFileContent(text)
       setDraftContent(text)
       setFileMime(exportedMime)
     } catch (err) {
-      handleApiError(err)
+      if (request === readSequence.current && token === getAccessToken()) handleApiError(err)
     } finally {
-      setLoadingContent(false)
+      if (request === readSequence.current) setLoadingContent(false)
     }
   }
 
@@ -388,6 +420,8 @@ export function DriveVault() {
     )
   }
 
+  const canEdit = Boolean(readComplete && !fileTruncated && selectedFile &&
+    !selectedFile.mimeType.startsWith('application/vnd.google-apps.'))
   const isHtmlFile =
     selectedFile &&
     (selectedFile.mimeType === 'text/html' || selectedFile.name.toLowerCase().endsWith('.html'))
@@ -626,8 +660,16 @@ export function DriveVault() {
                   Este tipo de archivo binario no se previsualiza como texto plano. Puedes abrirlo directamente en
                   Google Drive con el botón <strong>Drive ↗</strong>.
                 </p>
+              ) : !readComplete ? (
+                <p role="status">No se pudo cargar el contenido. Selecciona de nuevo el archivo.</p>
               ) : (
                 <>
+                  {!canEdit && (
+                    <p role="status">
+                      {fileTruncated ? 'Vista parcial: la edición está desactivada para no perder contenido.' :
+                        'Exportación de lectura: edita el documento original en Google Drive.'}
+                    </p>
+                  )}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
                       type="button"
@@ -659,6 +701,7 @@ export function DriveVault() {
                     <button
                       type="button"
                       className="voyage-btn mono"
+                      disabled={!canEdit}
                       data-active={isEditing ? 'true' : 'false'}
                       onClick={() => {
                         setIsEditing((v) => !v)
@@ -668,7 +711,7 @@ export function DriveVault() {
                       {isEditing ? 'Cancelar edición' : 'Editar'}
                     </button>
 
-                    {isEditing && (
+                    {isEditing && canEdit && (
                       <button
                         type="button"
                         className="voyage-btn mono"
@@ -690,8 +733,8 @@ export function DriveVault() {
                   {htmlPreviewOpen && isHtmlFile ? (
                     <iframe
                       title={`Vista previa HTML: ${selectedFile.name}`}
-                      sandbox="allow-scripts"
-                      srcDoc={fileContent}
+                      sandbox=""
+                      srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">${fileContent}`}
                       style={{
                         width: '100%',
                         height: 360,
