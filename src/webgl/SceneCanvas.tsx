@@ -468,6 +468,7 @@ export function SceneCanvas() {
 
     // 9. Single Render Loop + 15-Minute Choreography Clock + Software WebGL Pacing
     let frameId = 0
+    let pendingSync: WebGLSync | null = null
     let disposed = false
     let prevTime = performance.now()
     const startTime = prevTime
@@ -492,13 +493,25 @@ export function SceneCanvas() {
       window.setTimeout(() => bootEl.remove(), 750)
     }
 
+    function cancelScheduledFrame() {
+      if (isSoftwareGl) window.clearTimeout(frameId)
+      else cancelAnimationFrame(frameId)
+      frameId = 0
+      if (pendingSync) {
+        const gl2 = renderer.getContext() as WebGL2RenderingContext
+        gl2.deleteSync(pendingSync)
+        pendingSync = null
+      }
+    }
+
     function afterDraw(cb: () => void) {
       const gl2 = renderer.getContext() as WebGL2RenderingContext
       const sync = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      pendingSync = sync
       gl2.flush()
       const poll = () => {
-        if (disposed) {
-          if (sync) gl2.deleteSync(sync)
+        if (disposed || document.hidden) {
+          cancelScheduledFrame()
           return
         }
         const status = sync ? gl2.getSyncParameter(sync, gl2.SYNC_STATUS) : gl2.SIGNALED
@@ -506,6 +519,7 @@ export function SceneCanvas() {
           frameId = window.setTimeout(poll, 5)
         } else {
           if (sync) gl2.deleteSync(sync)
+          pendingSync = null
           frameId = window.setTimeout(cb, 80)
         }
       }
@@ -513,7 +527,7 @@ export function SceneCanvas() {
     }
 
     function tick(now: number) {
-      if (disposed) return
+      if (disposed || document.hidden) return
 
       const rawDt = (now - prevTime) / 1000
       prevTime = now
@@ -551,8 +565,10 @@ export function SceneCanvas() {
             elapsedSec: localElapsedSec,
             movementIndex: choreo.movementIndex,
           })
-          s.setProgress(progressNorm)
-          s.setChapter(Math.min(3, Math.floor(progressNorm * 4)))
+          if (s.edition !== 'chronicle_scroll') {
+            s.setProgress(progressNorm)
+            s.setChapter(Math.min(3, Math.floor(progressNorm * 4)))
+          }
         }
       }
 
@@ -850,10 +866,8 @@ export function SceneCanvas() {
     }
 
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(frameId)
-        clearTimeout(frameId)
-      } else if (!disposed) {
+      cancelScheduledFrame()
+      if (!document.hidden && !disposed) {
         prevTime = performance.now()
         if (isSoftwareGl) tick(prevTime)
         else frameId = requestAnimationFrame(tick)
@@ -869,8 +883,7 @@ export function SceneCanvas() {
 
     return () => {
       disposed = true
-      cancelAnimationFrame(frameId)
-      clearTimeout(frameId)
+      cancelScheduledFrame()
       clearTimeout(resizeTimer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       el.removeEventListener('pointerdown', onPointerDown)
