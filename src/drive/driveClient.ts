@@ -84,7 +84,7 @@ export async function listDriveFiles(
 export async function readDriveFileContent(
   token: string,
   file: DriveFileItem
-): Promise<{ text: string; exportedMime: string }> {
+): Promise<{ text: string; exportedMime: string; truncated: boolean }> {
   let url = `${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}?alt=media`
   let exportedMime = file.mimeType
 
@@ -104,7 +104,7 @@ export async function readDriveFileContent(
   })
   if (!res.ok) throw await parseError(res)
   const text = await res.text()
-  return { text: text.slice(0, 120000), exportedMime }
+  return { text: text.slice(0, 120000), exportedMime, truncated: text.length > 120000 }
 }
 
 export async function createOrUploadDriveFile(
