@@ -9,24 +9,11 @@ import {
 } from 'firebase/auth'
 import firebaseConfig from '../../firebase-applet-config.json'
 
-/**
- * Exact 13 Google Drive OAuth scopes provisioned via set_up_oauth
- * on project gen-lang-client-0340036733.
- */
+// Full Drive access is retained for explicitly confirmed edits to existing
+// files. Activity is read-only. Redundant scopes are omitted.
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive',
-  'https://www.googleapis.com/auth/drive.activity',
   'https://www.googleapis.com/auth/drive.activity.readonly',
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/drive.apps.readonly',
-  'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/drive.install',
-  'https://www.googleapis.com/auth/drive.meet.readonly',
-  'https://www.googleapis.com/auth/drive.metadata',
-  'https://www.googleapis.com/auth/drive.metadata.readonly',
-  'https://www.googleapis.com/auth/drive.photos.readonly',
-  'https://www.googleapis.com/auth/drive.readonly',
-  'https://www.googleapis.com/auth/drive.scripts',
 ] as const
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
@@ -43,6 +30,7 @@ provider.setCustomParameters({
 // Strictly in-memory OAuth access token cache (never localStorage or sessionStorage)
 let cachedAccessToken: string | null = null
 let cachedTokenExpiryMs = 0
+let cachedTokenUid: string | null = null
 
 export interface DriveAuthUser {
   uid: string
@@ -63,10 +51,15 @@ function mapUser(u: User): DriveAuthUser {
 export function clearAccessTokenCache(): void {
   cachedAccessToken = null
   cachedTokenExpiryMs = 0
+  cachedTokenUid = null
 }
 
 export function getCachedAccessToken(): string | null {
   if (!cachedAccessToken) return null
+  if (auth.currentUser?.uid !== cachedTokenUid) {
+    clearAccessTokenCache()
+    return null
+  }
   if (Date.now() >= cachedTokenExpiryMs) {
     clearAccessTokenCache()
     return null
@@ -92,6 +85,7 @@ export async function googleSignIn(): Promise<{ user: DriveAuthUser; accessToken
   if (!token) {
     throw new Error('No se recibió un token de acceso de Google Drive.')
   }
+  cachedTokenUid = result.user.uid
   cachedAccessToken = token
   // Standard Google OAuth access token TTL (~55 min safety margin)
   cachedTokenExpiryMs = Date.now() + 55 * 60 * 1000
