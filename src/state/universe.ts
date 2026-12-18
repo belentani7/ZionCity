@@ -266,14 +266,28 @@ interface PersistedSlice {
 
 function loadPersist(): Partial<PersistedSlice> {
   try {
-    const raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}') as Record<string, unknown>
-    if (typeof raw.palette === 'string' && !VALID_PALETTES.has(raw.palette)) {
-      raw.palette = 'crimson_obsidian'
+    const value: unknown = JSON.parse(localStorage.getItem(LS_KEY) || '{}')
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+    const raw = value as Record<string, unknown>
+    const safe: Partial<PersistedSlice> = {}
+    if (typeof raw.palette === 'string' && VALID_PALETTES.has(raw.palette)) safe.palette = raw.palette as PaletteId
+    if (typeof raw.edition === 'string' && VALID_EDITIONS.has(raw.edition)) safe.edition = raw.edition as EditionId
+    if (typeof raw.lang === 'string' && ['es', 'pt', 'en', 'ca'].includes(raw.lang)) safe.lang = raw.lang as Lang
+    if (typeof raw.quality === 'string' && ['auto', ...TIER_ORDER].includes(raw.quality)) safe.quality = raw.quality as Quality
+    for (const key of ['omega', 'grid', 'ghosted', 'autoOrbit'] as const) {
+      if (typeof raw[key] === 'boolean') safe[key] = raw[key]
     }
-    if (typeof raw.edition === 'string' && !VALID_EDITIONS.has(raw.edition)) {
-      raw.edition = 'omega_blood'
+    for (const [key, count] of [['pentada', 5], ['ghostFound', 3]] as const) {
+      const flags = raw[key]
+      if (Array.isArray(flags) && flags.length === count && flags.every(x => typeof x === 'boolean')) safe[key] = flags
     }
-    return raw as Partial<PersistedSlice>
+    if (typeof raw.activeSignature === 'number' && Number.isInteger(raw.activeSignature) && raw.activeSignature >= 0 && raw.activeSignature < 5) safe.activeSignature = raw.activeSignature
+    if (typeof raw.activeStation === 'number' && Number.isInteger(raw.activeStation) && raw.activeStation >= 0 && raw.activeStation < 10) safe.activeStation = raw.activeStation
+    if (raw.choices && typeof raw.choices === 'object' && !Array.isArray(raw.choices)) {
+      safe.choices = Object.fromEntries(Object.entries(raw.choices).filter(([key, val]) => !['__proto__', 'constructor', 'prototype'].includes(key) && typeof val === 'string'))
+    }
+    if (raw.tuningHz === 432 || raw.tuningHz === 440) safe.tuningHz = raw.tuningHz
+    return safe
   } catch {
     return {}
   }
@@ -382,7 +396,7 @@ export const useUniverse = create<UniverseState>((set, get) => ({
   edition: persisted.edition || 'omega_blood',
   palette: persisted.palette || 'crimson_obsidian',
   quality: persisted.quality || 'auto',
-  tier: 'high',
+  tier: persisted.quality && persisted.quality !== 'auto' ? persisted.quality : 'balanced',
   chapter: 0,
   progress: 0,
   isDragging: false,
