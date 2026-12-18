@@ -1,0 +1,141 @@
+/* ============================================================================
+   BELENTANI · MUSEUM TYPOGRAPHY, VERSE FRAMES & LIQUID-GOLD INTERACTION CSS
+   High-craft typographic rhythms, custom precision scrollbars, verse plates,
+   and metallic gold micro-states without synthetic glows or border-left bars.
+   ============================================================================ */
+
+/* --- 1. Poetic Verse Coda Plate inside Narrative Scenes --- */
+.scene-verse-plate {
+  position: relative;
+  margin-top: 8px;
+  padding: 18px 22px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.08), transparent 52%), rgba(7, 3, 10, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  display: grid;
+  gap: 8px;
+}
+
+.scene-verse-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.scene-verse-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(19px, 2.1vw, 23px);
+  line-height: 1.5;
+  color: var(--gold-pale);
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+/* --- 2. Precision Custom Scrollbars for Matrix & Lexicon Drawers --- */
+.codex-matrix::-webkit-scrollbar,
+.lexicon-grid::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.codex-matrix::-webkit-scrollbar-track,
+.lexicon-grid::-webkit-scrollbar-track {
+  background: rgba(8, 4, 12, 0.72);
+  border-radius: 99px;
+}
+
+.codex-matrix::-webkit-scrollbar-thumb,
+.lexicon-grid::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.7), rgba(158, 11, 26, 0.7));
+  border-radius: 99px;
+}
+
+.codex-matrix::-webkit-scrollbar-thumb:hover,
+.lexicon-grid::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffd700, #e01e37);
+}
+
+/* --- 3. Symbol Reliquary Metadata Bar --- */
+.reliquary-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.reliquary-formula {
+  color: var(--signal);
+}
+
+.reliquary-provenance {
+  color: var(--gold);
+}
+
+/* --- 4. Editorial Foil Shimmer Accent on Epigraph Citations --- */
+.act-epigraph-cite {
+  display: block;
+  margin-top: 8px;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* --- 5. Interactive Track Card Hairline Precision --- */
+.chrome-panel a {
+  text-decoration: none;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+
+.chrome-panel a:hover {
+  color: var(--gold-bright) !important;
+  opacity: 1 !important;
+}
+
+/* --- 6. Responsive Typography Scaling on Ultrawide & Mobile --- */
+@media (min-width: 1440px) {
+  .narrative-stage {
+    padding: 40px 44px;
+  }
+
+  .editorial-paragraph {
+    font-size: 16.5px;
+    line-height: 1.82;
+  }
+}
+
+@media (max-width: 640px) {
+  .scene-verse-plate {
+    padding: 14px 16px;
+  }
+
+  .reliquary-meta-bar {
+    font-size: 9.5px;
+  }
+
+  .act-telemetry-bar {
+    font-size: 10px;
+  }
+}
+
+/* --- 7. High-DPI Crisp Borders --- */
+@media (min-resolution: 2dppx) {
+  .dossier-telemetry-card,
+  .lexicon-card,
+  .codex-cell,
+  .margin-ledger {
+    border-width: 1px;
+  }
+}

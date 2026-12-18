@@ -1,0 +1,6 @@
+{
+  "name": "BELENTANI · GALAXIA OMEGA",
+  "description": "Universo galáctico interactivo de Pedro Marcos Santos Belentani (belentani7). Narrativa en cuatro capítulos, Pentada, Ghost Signal y núcleo OMEGA en WebGL2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

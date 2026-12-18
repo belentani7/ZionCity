@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOIACORE LABS · Belentani System-1 &amp; Lore Console</title>
+  <style>
+    :root {
+      --void: #000001;
+      --obsidian: #070002;
+      --panel: rgba(10, 0, 3, 0.92);
+      --crimson: #ff0024;
+      --crimson-bright: #ff3352;
+      --crimson-dim: rgba(255, 0, 36, 0.28);
+      --gold: #d4af37;
+      --rose: #ff529e;
+      --ink: #f6eaec;
+      --muted: #b39198;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--void);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+    #neural-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 72px 20px 64px;
+      display: grid;
+      gap: 20px;
+    }
+    .hero {
+      border: 1px solid rgba(255, 0, 36, 0.42);
+      border-radius: 16px;
+      padding: 28px;
+      background: linear-gradient(155deg, rgba(255, 0, 36, 0.14) 0%, rgba(7, 0, 2, 0.92) 38%, rgba(1, 0, 1, 0.98) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 110, 128, 0.3), 0 24px 64px rgba(0, 0, 0, 0.94), 0 0 42px rgba(255, 0, 36, 0.16);
+      display: grid;
+      gap: 14px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--crimson-bright);
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4.4vw, 48px);
+      letter-spacing: 0.08em;
+      line-height: 1.06;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .hero-sub {
+      margin: 0;
+      max-width: 72ch;
+      color: #dec8cc;
+      font-size: 15px;
+      line-height: 1.62;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 0, 36, 0.36);
+      background: rgba(8, 0, 2, 0.92);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .btn:hover {
+      border-color: var(--crimson-bright);
+      background: rgba(255, 0, 36, 0.18);
+      box-shadow: 0 0 18px rgba(255, 0, 36, 0.28);
+    }
+    .btn[data-active="true"] {
+      border-color: var(--crimson);
+      background: linear-gradient(135deg, rgba(255, 0, 36, 0.45), rgba(74, 0, 12, 0.68));
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255, 0, 36, 0.34);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      border: 1px solid rgba(255, 0, 36, 0.28);
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: var(--panel);
+      box-shadow: inset 0 1px 0 rgba(255, 90, 110, 0.16), 0 18px 40px rgba(0, 0, 0, 0.85);
+      display: grid;
+      gap: 10px;
+    }
+    .card h2, .card h3 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      color: #fff;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.56;
+      color: #d6bfc4;
+    }
+    .meta {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: var(--crimson-bright);
+    }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 0, 36, 0.38);
+      color: #ffd6dc;
+      background: rgba(255, 0, 36, 0.12);
+    }
+    .slider-row {
+      display: grid;
+      gap: 6px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #e2ccd0;
+    }
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, rgba(255, 0, 36, 0.72), rgba(50, 0, 8, 0.65));
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ff0024;
+      border: 1px solid #ffd4da;
+      box-shadow: 0 0 12px rgba(255, 0, 36, 0.85);
+      cursor: pointer;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #050001;
+      border: 1px solid rgba(255, 0, 36, 0.34);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--crimson);
+      box-shadow: 0 0 14px rgba(255, 0, 36, 0.25);
+    }
+    pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: #030001;
+      border: 1px solid rgba(255, 0, 36, 0.24);
+      color: #ffcbd3;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .score-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 0, 36, 0.14);
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #910014, #ff0024, #ff5e78);
+      transition: width 180ms ease;
+    }
+    .hidden { display: none !important; }
+    .footer-note {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid rgba(255, 0, 36, 0.2);
+      padding-top: 14px;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #030001;
+      border: 1px solid rgba(255, 0, 36, 0.22);
+    }
+    .spec-bar {
+      flex: 1;
+      background: linear-gradient(180deg, #ff4764, #ff0024 60%, #4d000b);
+      border-radius: 2px;
+      min-height: 4px;
+      transition: height 90ms linear;
+    }
+    .quote {
+      border-left: 2px solid var(--crimson);
+      padding-left: 12px;
+      font-style: italic;
+      color: #f1dfe3;
+      font-size: 13px;
+    }
+    a.link {
+      color: var(--crimson-bright);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    a.link:hover { text-decoration: underline; }
+    @media (max-width: 640px) {
+      .shell { padding: 78px 12px 48px; }
+      .hero { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas" aria-hidden="true"></canvas>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">NOIACORE AI LAB · BELENTANI7 · EDICIÓN AUTÓNOMA HTML/CSS/JS</div>
+      <h1>NOIACORE LABS<br />System-1 &amp; Lore Console</h1>
+      <p class="hero-sub">
+        Consola independiente de ingeniería y mitología creada para el universo
+        <strong>Belentani · The Judas Experience · Omega · Zion</strong>. Incluye un simulador determinista offline
+        del motor <code>POST /v1/systemone</code>, sintetizador armónico Web Audio en 432 Hz, terminal buscable de
+        canon y proyectos, y matriz de creadores open-source WebGL / Three.js.
+      </p>
+      <div class="nav-tabs" role="tablist">
+        <button class="btn" data-tab="systemone" data-active="true">01 · System-1 Router</button>
+        <button class="btn" data-tab="lore">02 · Lore Terminal</button>
+        <button class="btn" data-tab="synth">03 · 432 Hz Synth</button>
+        <button class="btn" data-tab="plugins">04 · WebGL Architects</button>
+        <button class="btn" data-tab="export">05 · Snapshot JSON</button>
+        <button class="btn" data-tab="buildai">06 · BuildAI.space &amp; Places</button>
+      </div>
+    </section>
+
+    <!-- PANEL 1: SYSTEM-1 DETERMINISTIC ROUTER -->
+    <section id="panel-systemone" class="grid-2">
+      <article class="card">
+        <span class="meta">BELENTANI7 / SYSTEM-ONE-UNIFIED · EMULADOR OFFLINE</span>
+        <h2>Entradas de Señal (Determinista)</h2>
+        <p>Ajusta los cuatro vectores cognitivos para evaluar el enrutamiento sin latencia ni estocasticidad.</p>
+
+        <div class="slider-row">
+          <div class="slider-head"><span>COHERENCE (Omega)</span><span id="val-coherence">0.78</span></div>
+          <input id="in-coherence" type="range" min="0" max="1" step="0.01" value="0.78" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>TENSION (Judas Origins)</span><span id="val-tension">0.46</span></div>
+          <input id="in-tension" type="range" min="0" max="1" step="0.01" value="0.46" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>SERENITY (Zion Sanctuary)</span><span id="val-serenity">0.62</span></div>
+          <input id="in-serenity" type="range" min="0" max="1" step="0.01" value="0.62" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>ENTROPY (NoiaCore Guard)</span><span id="val-entropy">0.28</span></div>
+          <input id="in-entropy" type="range" min="0" max="1" step="0.01" value="0.28" />
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn" id="preset-omega">Preset Omega</button>
+          <button class="btn" id="preset-judas">Preset Judas</button>
+          <button class="btn" id="preset-zion">Preset Zion</button>
+          <button class="btn" id="preset-guard">Preset Entropy Guard</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="meta">POST /v1/systemone · SALIDA TIPADA</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2 id="s1-route" style="color:#ff3352;">OMEGA_CORE</h2>
+          <span class="badge" id="s1-hash">0x00000000</span>
+        </div>
+        <p id="s1-action"></p>
+        <p id="s1-rationale" style="color:var(--muted); font-size:12.5px;"></p>
+
+        <div id="s1-scores" style="display:grid; gap:8px; margin-top:4px;"></div>
+        <pre id="s1-json"></pre>
+      </article>
+    </section>
+
+    <!-- PANEL 2: LORE TERMINAL -->
+    <section id="panel-lore" class="hidden" style="display:grid; gap:14px;">
+      <article class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <span class="meta">ARCHIVO MAESTRO · BELENTANI.ES · NOIACORE.COM</span>
+            <h2>Buscador de Canon (The Judas Experience · Omega · Zion · NoiaCore)</h2>
+          </div>
+          <input id="lore-search" type="text" placeholder="Filtrar: judas, omega, zion, 432, meta-skill..." style="max-width:320px;" />
+        </div>
+      </article>
+      <div id="lore-grid" class="grid-2"></div>
+    </section>
+
+    <!-- PANEL 3: 432 HZ HARMONIC SYNTH -->
+    <section id="panel-synth" class="hidden grid-2">
+      <article class="card">
+        <span class="meta">WEB AUDIO API · SINTETIZADOR ARMÓNICO</span>
+        <h2>Mesa 432 Hz / 528 Hz</h2>
+        <p>Generación en tiempo real de drones oscuros obsidiana con armónicos resonantes y filtro paso bajo analógico virtual.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="synth-toggle">▶ Activar Drone</button>
+          <button class="btn" id="synth-432" data-active="true">432 Hz · Judas/Omega</button>
+          <button class="btn" id="synth-528">528 Hz · NoiaCore</button>
+          <button class="btn" id="synth-pulse">Disparar Pulso</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>CORTE FILTRO (Hz)</span><span id="val-cutoff">620 Hz</span></div>
+          <input id="in-cutoff" type="range" min="120" max="2400" step="10" value="620" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>DETUNE ARMONÍA (cents)</span><span id="val-detune">9</span></div>
+          <input id="in-detune" type="range" min="0" max="32" step="1" value="9" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>GANANCIA MASTER</span><span id="val-gain">0.18</span></div>
+          <input id="in-gain" type="range" min="0" max="0.45" step="0.01" value="0.18" />
+        </div>
+      </article>
+      <article class="card">
+        <span class="meta">ESPECTRO EN TIEMPO REAL</span>
+        <h2>Monitor Carmesí</h2>
+        <div class="bar-row" id="spec-bars"></div>
+        <p class="quote" style="margin-top:8px;">
+          “En 432 Hz, cada fractura recuerda la geometría del origen.” — Canon Belentani
+        </p>
+        <pre id="synth-status">Estado: en espera · Pulsa «Activar Drone» para inicializar AudioContext.</pre>
+      </article>
+    </section>
+
+    <!-- PANEL 4: WEBGL ARCHITECTS -->
+    <section id="panel-plugins" class="hidden" style="display:grid; gap:14px;">
+      <article class="card">
+        <span class="meta">OPEN-SOURCE ECOSYSTEM · MAX DETAIL &amp; FLUIDITY</span>
+        <h2>Creadores y Plugins para Galaxias WebGL2 / Three.js</h2>
+        <p>Referencia de autores clave cuyos motores y técnicas sostienen la fluidez, raycasting BVH, post-procesado y shaders procedurales de esta experiencia.</p>
+      </article>
+      <div id="plugins-grid" class="grid-3"></div>
+    </section>
+
+    <!-- PANEL 5: SNAPSHOT EXPORT -->
+    <section id="panel-export" class="hidden grid-2">
+      <article class="card">
+        <span class="meta">TELEMETRÍA DE SESIÓN · PORTABLE JSON</span>
+        <h2>Exportar Configuración NOIACORE</h2>
+        <p>Copia o descarga el estado actual del simulador System-1 y los parámetros 432 Hz para archivarlo en Google Drive Vault.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="btn-copy-json">Copiar JSON</button>
+          <button class="btn" id="btn-download-json">Descargar .json</button>
+          <span class="badge" id="export-feedback">Listo</span>
+        </div>
+      </article>
+      <article class="card">
+        <span class="meta">VISTA PREVIA</span>
+        <pre id="export-preview"></pre>
+      </article>
+    </section>
+
+    <!-- PANEL 6: BUILDAI.SPACE & ALL PLACES -->
+    <section id="panel-buildai" class="hidden" style="display:grid; gap:14px;">
+      <article class="card">
+        <span class="meta">BELENTANI // OMEGA CORE — JUDAS ERA · 138.98 MHZ</span>
+        <h2>The Judas Experience · BuildAI.space &amp; Sistema Operativo Humano</h2>
+        <p>Una frecuencia hiperreal y arquitectura del alma: el trauma funciona como código, la voz actúa como la llave robada y la sanación se compila como un hack conceptual. Opera cuatro procesos paralelos hacia el Hombre Integrado.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn" style="text-decoration:none;" href="https://judas-experience-13898.buildaispace.app/" target="_blank" rel="noreferrer" data-active="true">BuildAI.space Judas Experience ↗</a>
+          <a class="btn" style="text-decoration:none;" href="https://belentani.base44.app/" target="_blank" rel="noreferrer">JUDAS_OS Base44 ↗</a>
+          <a class="btn" style="text-decoration:none;" href="https://belentani.es" target="_blank" rel="noreferrer">belentani.es ↗</a>
+          <a class="btn" style="text-decoration:none;" href="https://belentani-omega-immersive-portal.vercel.app" target="_blank" rel="noreferrer">Omega Portal ↗</a>
+          <a class="btn" style="text-decoration:none;" href="https://belentani7.github.io/kepler" target="_blank" rel="noreferrer">Kepler 200k ↗</a>
+          <a class="btn" style="text-decoration:none;" href="https://noiacore.com" target="_blank" rel="noreferrer">noiacore.com ↗</a>
+        </div>
+      </article>
+      <div id="buildai-processes" class="grid-3"></div>
+      <div id="buildai-places" class="grid-3"></div>
+    </section>
+
+    <footer class="footer-note">
+      <span>NOIACORE LABS · Pedro Marcos Santos Belentani (@belentani7) · 2938680 Records DK</span>
+      <span>100% autónomo · Sin dependencias externas · #000001 / #ff0024</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Live Crimson Neural Constellation Canvas
+      const canvas = document.getElementById('neural-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0;
+      const nodes = [];
+      const NODE_COUNT = 68;
+      let pointer = { x: -9999, y: -9999 };
+      let pulseBoost = 0;
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
+
+      for (let i = 0; i < NODE_COUNT; i++) {
+        nodes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: (Math.random() - 0.5) * 0.42,
+          r: 1.2 + Math.random() * 2.2,
+        });
+      }
+
+      function drawCanvas() {
+        ctx.fillStyle = 'rgba(0, 0, 1, 0.24)';
+        ctx.fillRect(0, 0, W, H);
+        pulseBoost *= 0.94;
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx * (1 + pulseBoost * 2.2);
+          n.y += n.vy * (1 + pulseBoost * 2.2);
+          if (n.x < 0 || n.x > W) n.vx *= -1;
+          if (n.y < 0 || n.y > H) n.vy *= -1;
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dx = n.x - m.x;
+            const dy = n.y - m.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 138) {
+              const alpha = (1 - d / 138) * (0.28 + pulseBoost * 0.35);
+              ctx.strokeStyle = `rgba(255, 0, 36, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(m.x, m.y);
+              ctx.stroke();
+            }
+          }
+
+          const pd = Math.hypot(n.x - pointer.x, n.y - pointer.y);
+          if (pd < 180) {
+            ctx.strokeStyle = `rgba(255, 92, 118, ${((1 - pd / 180) * 0.5).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#ff0024';
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + pulseBoost * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(drawCanvas);
+      }
+      drawCanvas();
+
+      // 2. Lore Data
+      const LORE_ITEMS = [
+        {
+          tag: 'ACTO I · 0xJUDAS',
+          title: 'The Judas Experience / JUDAS ORIGINS',
+          body: 'Lanzamiento vocal (Dic 2026 · 2938680 Records DK). Explora la alegoría histórica de Judas como variable espejo que mide la deuda y la redención en 432 Hz.',
+          quote: 'Antes de la luz existió la deuda del silencio.'
+        },
+        {
+          tag: 'ACTO II · OMEGA',
+          title: 'Omega Core & Pentada',
+          body: 'Núcleo de obsidiana pulida rodeado por 200k partículas, filamentos arteriales, el Iris Carmesí de 36 segmentos y anillos Dyson de alta densidad.',
+          quote: 'Omega no borra el abismo; lo afina hasta volverlo habitable.'
+        },
+        {
+          tag: 'ACTO III · ZION',
+          title: 'Zion / Outta Space · 72 Santuarios',
+          body: 'Metrópolis galáctica con 72 templos grecorromanos conmutables entre Rojo Sangre y Rosa Obsidiana, preservada junto a su cápsula HTML original.',
+          quote: 'Cada flor es una ciudad; cada ciudad, una memoria que sobrevivió al colapso.'
+        },
+        {
+          tag: 'NC-01 · OPEN-SOURCE',
+          title: 'system-one-unified',
+          body: 'Motor de decisión tipado, determinista y offline (POST /v1/systemone) en GitHub @belentani7, conectado narrativamente a las capas Judas y Omega.',
+          quote: 'Lo determinista protege la visión; el caos le da pulso.'
+        },
+        {
+          tag: 'NC-02 · OPEN-SOURCE',
+          title: 'meta-skill',
+          body: 'Enrutador de coste cero en tokens para agentes de código (Claude Code, Qwen Code). Activa solo las instrucciones exactas requeridas por la tarea.',
+          quote: 'Mínima entropía, máxima precisión operativa.'
+        },
+        {
+          tag: 'NC-03 · IMPACTO',
+          title: 'Cruzando el Charco & NOIACORE AI Lab',
+          body: 'Portal gratuito y confidencial de apoyo creado por Pedro Marcos Santos Belentani bajo el paraguas noiacore.com.',
+          quote: 'La tecnología soberana sirve primero a la dignidad humana.'
+        }
+      ];
+
+      const PLUGINS = [
+        { creator: 'Ricardo Cabello (@mrdoob)', name: 'Three.js', stars: '100k+ ★', desc: 'Motor WebGL2, InstancedMesh y materiales PBR con clearcoat.', url: 'https://github.com/mrdoob/three.js' },
+        { creator: 'Garrett Johnson (@gkjohnson)', name: 'three-mesh-bvh', stars: '3.1k+ ★', desc: 'Aceleración espacial BVH para raycasting ultra-rápido.', url: 'https://github.com/gkjohnson/three-mesh-bvh' },
+        { creator: 'Raumendesign (@vanruesc)', name: 'postprocessing', stars: '3.2k+ ★', desc: 'Fusión de pases Mipmap Bloom, GodRays, grano y SMAA.', url: 'https://github.com/pmndrs/postprocessing' },
+        { creator: 'Poimandres (@pmndrs)', name: 'zustand · maath · three-stdlib', stars: '28k+ ★', desc: 'Estado atómico sin churn React y utilidades matemáticas.', url: 'https://github.com/pmndrs' },
+        { creator: 'Inigo Quilez (@iquilezles)', name: 'Shadertoy / SDF & FBM', stars: 'Canónico', desc: 'Signed Distance Fields, domain warping y paletas coseno.', url: 'https://iquilezles.org' },
+        { creator: 'Patricio González Vivo', name: 'The Book of Shaders', stars: 'Canon GLSL', desc: 'Fundamentos de ruido procedural, cáusticas y shaders.', url: 'https://thebookofshaders.com' },
+        { creator: 'Bruno Simon', name: 'Three.js Journey', stars: 'Canon WebGL', desc: 'Arquitectura de galaxias espirales con BufferAttributes.', url: 'https://threejs-journey.com' },
+        { creator: 'Jason Johnston (@lojjic)', name: 'troika-three-text', stars: '2.0k+ ★', desc: 'Renderizado SDF 3D en Web Worker con nitidez infinita.', url: 'https://github.com/protectwise/troika' },
+        { creator: 'Faraz Shaikh (@FarazzShaikh)', name: 'CustomShaderMaterial', stars: '1.4k+ ★', desc: 'Extiende MeshPhysicalMaterial con GLSL personalizado.', url: 'https://github.com/FarazzShaikh/THREE-CustomShaderMaterial' }
+      ];
+
+      function renderLore(q = '') {
+        const grid = document.getElementById('lore-grid');
+        const term = q.trim().toLowerCase();
+        const list = LORE_ITEMS.filter(x =>
+          !term || (x.tag + x.title + x.body + x.quote).toLowerCase().includes(term)
+        );
+        grid.innerHTML = list.map(x => `
+          <article class="card">
+            <span class="meta">${x.tag}</span>
+            <h3>${x.title}</h3>
+            <p>${x.body}</p>
+            <p class="quote">«${x.quote}»</p>
+          </article>
+        `).join('') || `<article class="card"><p>Sin resultados para «${q}».</p></article>`;
+      }
+      renderLore();
+      document.getElementById('lore-search').addEventListener('input', (e) => renderLore(e.target.value));
+
+      document.getElementById('plugins-grid').innerHTML = PLUGINS.map(p => `
+        <article class="card">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+            <span class="meta">${p.creator}</span>
+            <span class="badge">${p.stars}</span>
+          </div>
+          <h3>${p.name}</h3>
+          <p>${p.desc}</p>
+          <a class="link" href="${p.url}" target="_blank" rel="noreferrer">Abrir referencia ↗</a>
+        </article>
+      `).join('');
+
+      // 3. System-1 Deterministic Evaluator
+      const inputs = ['coherence', 'tension', 'serenity', 'entropy'];
+      let lastSnapshot = {};
+
+      function evalSystemOne() {
+        const v = {};
+        inputs.forEach(k => {
+          v[k] = parseFloat(document.getElementById('in-' + k).value);
+          document.getElementById('val-' + k).textContent = v[k].toFixed(2);
+        });
+        const scores = {
+          OMEGA_CORE: Number((v.coherence * 0.94 + v.serenity * 0.16 - v.entropy * 0.12).toFixed(3)),
+          JUDAS_ALLEGORY: Number((v.tension * 0.91 + v.entropy * 0.22 - v.serenity * 0.15).toFixed(3)),
+          ZION_SANCTUARY: Number((v.serenity * 0.89 + v.coherence * 0.18 - v.tension * 0.2).toFixed(3)),
+          NOIACORE_ROUTER: Number((v.entropy * 0.86 + (1 - v.coherence) * 0.2 + v.tension * 0.1).toFixed(3)),
+        };
+        const meta = {
+          OMEGA_CORE: ['Converger filamentos, activar corona arterial y sincronizar anillos Dyson.', 'Alta coherencia estructural habilita el núcleo soberano Omega.'],
+          JUDAS_ALLEGORY: ['Disparar aberración cromática radial, pulso Ghost Signal y resonancia grave.', 'Tensión elevada refleja el conflicto alegórico de Judas Origins.'],
+          ZION_SANCTUARY: ['Abrir órbita lenta sobre los 72 templos clásicos y suavizar bloom carmesí.', 'Equilibrio armónico invita al recorrido contemplativo por Zion.'],
+          NOIACORE_ROUTER: ['Ejecutar poda BVH, reducir carga de partículas y aislar contexto determinista.', 'Entropía alta exige protección de latencia y enrutamiento Sistema 1.'],
+        };
+        const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        const [winner, winScore] = sorted[0];
+        const margin = Math.max(0, winScore - (sorted[1]?.[1] || 0));
+        const confidence = Number(Math.min(0.99, Math.max(0.41, 0.55 + margin * 0.72)).toFixed(3));
+        const seed = `${winner}:${Math.round(v.coherence * 100)}:${Math.round(v.tension * 100)}:${Math.round(v.serenity * 100)}:${Math.round(v.entropy * 100)}`;
+        let h = 2166136261;
+        for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+        const hash = '0x' + (h >>> 0).toString(16).padStart(8, '0').toUpperCase();
+
+        document.getElementById('s1-route').textContent = winner;
+        document.getElementById('s1-hash').textContent = hash;
+        document.getElementById('s1-action').textContent = meta[winner][0];
+        document.getElementById('s1-rationale').textContent = meta[winner][1];
+
+        document.getElementById('s1-scores').innerHTML = sorted.map(([k, val]) => `
+          <div>
+            <div class="slider-head"><span>${k}</span><span>${val.toFixed(3)}</span></div>
+            <div class="score-bar"><div class="score-fill" style="width:${Math.max(4, Math.min(100, val * 100))}%"></div></div>
+          </div>
+        `).join('');
+
+        lastSnapshot = {
+          lab: 'NOIACORE LABS',
+          endpoint: 'POST /v1/systemone (offline emulator)',
+          input: v,
+          output: { route: winner, confidence, deterministicHash: hash, scores },
+          synthHz: baseHz,
+          timestamp: new Date().toISOString(),
+        };
+        const formatted = JSON.stringify(lastSnapshot, null, 2);
+        document.getElementById('s1-json').textContent = formatted;
+        document.getElementById('export-preview').textContent = formatted;
+      }
+
+      let baseHz = 432;
+      inputs.forEach(k => document.getElementById('in-' + k).addEventListener('input', evalSystemOne));
+      function setPreset(c, t, s, e) {
+        document.getElementById('in-coherence').value = c;
+        document.getElementById('in-tension').value = t;
+        document.getElementById('in-serenity').value = s;
+        document.getElementById('in-entropy').value = e;
+        pulseBoost = 0.9;
+        evalSystemOne();
+      }
+      document.getElementById('preset-omega').onclick = () => setPreset(0.95, 0.25, 0.65, 0.12);
+      document.getElementById('preset-judas').onclick = () => setPreset(0.35, 0.96, 0.15, 0.68);
+      document.getElementById('preset-zion').onclick = () => setPreset(0.68, 0.14, 0.94, 0.15);
+      document.getElementById('preset-guard').onclick = () => setPreset(0.22, 0.55, 0.20, 0.95);
+
+      // 4. Web Audio 432 Hz Synth
+      const specBars = document.getElementById('spec-bars');
+      for (let i = 0; i < 24; i++) {
+        const d = document.createElement('div');
+        d.className = 'spec-bar';
+        d.style.height = '6px';
+        specBars.appendChild(d);
+      }
+      const barEls = Array.from(specBars.children);
+      let actx = null, oscA = null, oscB = null, subOsc = null, filter = null, gain = null, analyser = null, bins = null, running = false;
+
+      function updateAudioParams() {
+        const cutoff = parseFloat(document.getElementById('in-cutoff').value);
+        const detune = parseFloat(document.getElementById('in-detune').value);
+        const master = parseFloat(document.getElementById('in-gain').value);
+        document.getElementById('val-cutoff').textContent = cutoff + ' Hz';
+        document.getElementById('val-detune').textContent = String(detune);
+        document.getElementById('val-gain').textContent = master.toFixed(2);
+        if (actx && running) {
+          filter.frequency.setTargetAtTime(cutoff, actx.currentTime, 0.08);
+          oscA.frequency.setTargetAtTime(baseHz / 4, actx.currentTime, 0.1);
+          oscB.frequency.setTargetAtTime(baseHz / 2, actx.currentTime, 0.1);
+          oscB.detune.setTargetAtTime(detune, actx.currentTime, 0.08);
+          subOsc.frequency.setTargetAtTime(baseHz / 8, actx.currentTime, 0.1);
+          gain.gain.setTargetAtTime(master, actx.currentTime, 0.12);
+        }
+      }
+      ['in-cutoff', 'in-detune', 'in-gain'].forEach(id => document.getElementById(id).addEventListener('input', updateAudioParams));
+
+      function drawSpec() {
+        if (analyser && running) {
+          analyser.getByteFrequencyData(bins);
+          for (let i = 0; i < barEls.length; i++) {
+            const val = (bins[i * 2] || 0) / 255;
+            barEls[i].style.height = Math.max(4, Math.round(val * 34)) + 'px';
+          }
+        }
+        requestAnimationFrame(drawSpec);
+      }
+      drawSpec();
+
+      document.getElementById('synth-toggle').onclick = async () => {
+        if (!actx) {
+          actx = new (window.AudioContext || window.webkitAudioContext)();
+          oscA = actx.createOscillator();
+          oscB = actx.createOscillator();
+          subOsc = actx.createOscillator();
+          filter = actx.createBiquadFilter();
+          gain = actx.createGain();
+          analyser = actx.createAnalyser();
+          analyser.fftSize = 128;
+          bins = new Uint8Array(analyser.frequencyBinCount);
+          oscA.type = 'sawtooth';
+          oscB.type = 'triangle';
+          subOsc.type = 'sine';
+          filter.type = 'lowpass';
+          filter.Q.value = 3.2;
+          gain.gain.value = 0;
+          oscA.connect(filter); oscB.connect(filter); subOsc.connect(filter);
+          filter.connect(gain); gain.connect(analyser); analyser.connect(actx.destination);
+          oscA.start(); oscB.start(); subOsc.start();
+        }
+        await actx.resume();
+        running = !running;
+        document.getElementById('synth-toggle').textContent = running ? '❚❚ Silenciar Drone' : '▶ Activar Drone';
+        document.getElementById('synth-toggle').dataset.active = String(running);
+        if (running) {
+          updateAudioParams();
+          document.getElementById('synth-status').textContent = `Estado: ACTIVO (${baseHz} Hz) · Resonancia analógica virtual online.`;
+        } else {
+          gain.gain.setTargetAtTime(0, actx.currentTime, 0.12);
+          document.getElementById('synth-status').textContent = 'Estado: en silencio.';
+        }
+      };
+
+      document.getElementById('synth-432').onclick = () => {
+        baseHz = 432;
+        document.getElementById('synth-432').dataset.active = 'true';
+        document.getElementById('synth-528').dataset.active = 'false';
+        updateAudioParams(); evalSystemOne();
+      };
+      document.getElementById('synth-528').onclick = () => {
+        baseHz = 528;
+        document.getElementById('synth-528').dataset.active = 'true';
+        document.getElementById('synth-432').dataset.active = 'false';
+        updateAudioParams(); evalSystemOne();
+      };
+      document.getElementById('synth-pulse').onclick = () => {
+        pulseBoost = 1.4;
+        if (actx && running) {
+          const g = actx.createGain();
+          const o = actx.createOscillator();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(baseHz, actx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(baseHz / 4, actx.currentTime + 0.45);
+          g.gain.setValueAtTime(0.22, actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.48);
+          o.connect(g); g.connect(analyser);
+          o.start(); o.stop(actx.currentTime + 0.5);
+        }
+      };
+
+      // 5. Tabs
+      const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+      const panels = ['systemone', 'lore', 'synth', 'plugins', 'export', 'buildai'];
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabs.forEach(b => b.dataset.active = String(b === btn));
+          panels.forEach(p => {
+            document.getElementById('panel-' + p).classList.toggle('hidden', p !== target);
+          });
+        });
+      });
+
+      // 5b. BuildAI.space 4+1 Parallel Processes & Extended Places
+      const PROCESSES = [
+        { code: 'PROC_01', name: 'El Ángel', role: 'Gracia · Cuarzo Rosa', color: '#ff529e', desc: 'Sostiene la memoria pura antes de la fractura y abre las columnatas rosa obsidiana.' },
+        { code: 'PROC_02', name: 'El Guerrero', role: 'Voluntad · Rojo Sangre', color: '#ff0024', desc: 'Cruza la tormenta arterial y enciende el Iris Zion de 36 placas.' },
+        { code: 'PROC_03', name: 'El Analítico', role: 'System-1 · 138.98 MHz', color: '#4de8e0', desc: 'Ejecuta poda BVH y contratos deterministas POST /v1/systemone.' },
+        { code: 'PROC_04', name: 'El Cronista', role: 'Archivo · Epístolas', color: '#ff6a3d', desc: 'Preserva ES/PT/EN/CA, la llave robada y sincroniza con Google Drive Vault.' },
+        { code: 'OMEGA_05', name: 'Hombre Integrado', role: 'Síntesis · 432 Hz', color: '#ffd700', desc: 'No borra a Pedro ni a Judas: compila los cuatro procesos en un pulso soberano.' }
+      ];
+      document.getElementById('buildai-processes').innerHTML = PROCESSES.map(p => `
+        <article class="card" style="border-color:${p.color}66;">
+          <span class="meta" style="color:${p.color};">${p.code} · ${p.role}</span>
+          <h3>${p.name}</h3>
+          <p>${p.desc}</p>
+        </article>
+      `).join('');
+
+      const PLACES = [
+        { tag: 'BUILDAI.SPACE', title: 'The Judas Experience', desc: 'Estudio neuronal interactivo dark-pop, R&B visceral y narrativa de 5 fases.', url: 'https://judas-experience-13898.buildaispace.app/' },
+        { tag: 'OPEN-SOURCE', title: 'system-one-unified', desc: 'Motor de decisión determinista offline (GitHub @belentani7).', url: 'https://github.com/belentani7/system-one-unified' },
+        { tag: 'OPEN-SOURCE', title: 'meta-skill Router', desc: 'Enrutador zero-token para agentes de código.', url: 'https://github.com/belentani7/meta-skill' },
+        { tag: 'ANIMATION', title: 'GSAP & Theatre.js', desc: 'Coreografía de transiciones armónicas y timelines 3D.', url: 'https://gsap.com' },
+        { tag: 'SHADERS / TSL', title: 'Three.js TSL / WebGPU', desc: 'Shaders nodales en JS/TS compilables a GLSL y WGSL.', url: 'https://github.com/mrdoob/three.js' },
+        { tag: 'PHYSICS WASM', title: 'Rapier 3D & Cannon-es', desc: 'Física de alto rendimiento para futuras reliquias interactivas.', url: 'https://rapier.rs' }
+      ];
+      document.getElementById('buildai-places').innerHTML = PLACES.map(pl => `
+        <article class="card">
+          <span class="meta">${pl.tag}</span>
+          <h3>${pl.title}</h3>
+          <p>${pl.desc}</p>
+          <a class="link" href="${pl.url}" target="_blank" rel="noreferrer">Abrir ↗</a>
+        </article>
+      `).join('');
+
+      // 6. Export Snapshot
+      document.getElementById('btn-copy-json').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(lastSnapshot, null, 2));
+          document.getElementById('export-feedback').textContent = '✓ Copiado';
+        } catch {
+          document.getElementById('export-feedback').textContent = 'Selecciona vista previa';
+        }
+      };
+      document.getElementById('btn-download-json').onclick = () => {
+        const blob = new Blob([JSON.stringify(lastSnapshot, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `noiacore-systemone-${Date.now()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        document.getElementById('export-feedback').textContent = '✓ Descargado';
+      };
+
+      evalSystemOne();
+    })();
+  </script>
+</body>
+</html>

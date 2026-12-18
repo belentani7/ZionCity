@@ -1,0 +1,578 @@
+/* ============================================================================
+   BELENTANI · Abyssal Pitch Black & Arterial Blood-Red Glossy Glassmorphism
+   Zero backdrop-filter stalls over active WebGL2 · Zero pulsing indicators
+   ============================================================================ */
+
+:root {
+  --void: #000001;
+  --abyss: #050001;
+  --obsidian-surface: #080002;
+  --chrome-dark: #100003;
+  --neon-red: #ff0024;
+  --neon-red-bright: #ff2b45;
+  --neon-red-dim: rgba(255, 0, 36, 0.34);
+  --line: rgba(255, 0, 36, 0.38);
+  --line-gold: rgba(255, 42, 68, 0.42);
+  --nav-h: 0px;
+}
+
+.edition-rose {
+  --void: #020102;
+  --abyss: #0a0106;
+  --obsidian-surface: #0d0208;
+  --chrome-dark: #18030e;
+  --neon-red: #ff1e6e;
+  --neon-red-bright: #ff529e;
+  --neon-red-dim: rgba(255, 30, 110, 0.3);
+  --line: rgba(255, 42, 122, 0.34);
+  --line-gold: rgba(255, 110, 168, 0.38);
+}
+
+html,
+body {
+  background: #000001 !important;
+  overflow: hidden;
+  height: 100%;
+}
+
+.aurora {
+  background:
+    radial-gradient(90% 72% at 50% 45%, rgba(168, 0, 24, 0.2), transparent 62%),
+    radial-gradient(65% 55% at 20% 82%, rgba(255, 0, 36, 0.09), transparent 60%),
+    linear-gradient(180deg, #000001 0%, #050001 55%, #000001 100%) !important;
+}
+
+.aurora::before {
+  background:
+    radial-gradient(38% 34% at 32% 44%, rgba(255, 0, 36, 0.16), transparent 72%),
+    radial-gradient(32% 28% at 72% 58%, rgba(120, 0, 18, 0.16), transparent 70%) !important;
+}
+
+.edition-rose .aurora {
+  background:
+    radial-gradient(95% 75% at 50% 45%, rgba(210, 18, 96, 0.18), transparent 62%),
+    radial-gradient(65% 55% at 20% 80%, rgba(255, 46, 130, 0.1), transparent 60%),
+    linear-gradient(180deg, #020102 0%, #0a0106 55%, #020102 100%) !important;
+}
+
+/* Glossy Pitch-Obsidian & Arterial Blood-Red Glassmorphic Material */
+.obsidian-glass {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 0, 36, 0.14) 0%,
+      rgba(10, 0, 3, 0.92) 30%,
+      rgba(1, 0, 1, 0.98) 100%
+    );
+  border: 1px solid rgba(255, 0, 36, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 92, 108, 0.34),
+    inset 0 -1px 0 rgba(110, 0, 16, 0.56),
+    0 20px 50px rgba(0, 0, 0, 0.94),
+    0 0 36px rgba(255, 0, 36, 0.18);
+}
+
+.edition-rose .obsidian-glass {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 62, 138, 0.16) 0%,
+      rgba(18, 2, 10, 0.88) 30%,
+      rgba(4, 1, 3, 0.96) 100%
+    );
+  border-color: rgba(255, 42, 122, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 148, 194, 0.36),
+    inset 0 -1px 0 rgba(140, 0, 56, 0.48),
+    0 18px 46px rgba(0, 0, 0, 0.88),
+    0 0 34px rgba(255, 36, 118, 0.18);
+}
+
+.chrome-panel {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 0, 36, 0.12) 0%,
+      rgba(8, 0, 2, 0.94) 34%,
+      rgba(1, 0, 1, 0.99) 100%
+    ) !important;
+  border: 1px solid rgba(255, 0, 36, 0.38) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 96, 112, 0.28),
+    inset 0 -1px 0 rgba(110, 0, 16, 0.52),
+    0 24px 60px rgba(0, 0, 0, 0.94),
+    0 0 38px rgba(255, 0, 36, 0.18) !important;
+}
+
+.edition-rose .chrome-panel {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 52, 130, 0.14) 0%,
+      rgba(16, 2, 9, 0.91) 34%,
+      rgba(4, 1, 3, 0.97) 100%
+    ) !important;
+  border-color: rgba(255, 42, 122, 0.34) !important;
+}
+
+/* Arterial Blood-Red range sliders */
+input[type='range'] {
+  background: linear-gradient(90deg, rgba(255, 0, 36, 0.66), rgba(74, 0, 12, 0.52)) !important;
+}
+input[type='range']::-webkit-slider-thumb {
+  background: radial-gradient(circle at 35% 35%, #ffd8de 0%, #ff0024 48%, #54000c 100%) !important;
+  border: 1px solid rgba(255, 115, 132, 0.72) !important;
+  box-shadow: 0 0 14px rgba(255, 0, 36, 0.8) !important;
+}
+input[type='range']::-moz-range-thumb {
+  background: radial-gradient(circle at 35% 35%, #ffd8de 0%, #ff0024 48%, #54000c 100%) !important;
+  border: 1px solid rgba(255, 115, 132, 0.72) !important;
+  box-shadow: 0 0 14px rgba(255, 0, 36, 0.8) !important;
+}
+
+/* Bottom Glossy Transport Dock */
+.voyage-dock-shell {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(940px, calc(100vw - 24px));
+  z-index: 44;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+
+.voyage-dock-shell[data-collapsed='true'] {
+  transform: translateX(-50%) translateY(calc(100% + 28px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.voyage-dock-pill {
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.voyage-dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.voyage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 0, 36, 0.34);
+  background: rgba(8, 0, 2, 0.9);
+  color: #f6e4e7;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.voyage-btn:hover {
+  border-color: #ff2b45;
+  color: #ffffff;
+  background: rgba(255, 0, 36, 0.2);
+  box-shadow: 0 0 18px rgba(255, 0, 36, 0.32);
+}
+
+.voyage-btn[data-active='true'] {
+  border-color: #ff0024;
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(255, 0, 36, 0.42), rgba(74, 0, 12, 0.62));
+  box-shadow: inset 0 1px 0 rgba(255, 118, 134, 0.38), 0 0 20px rgba(255, 0, 36, 0.36);
+}
+
+.voyage-restore-tab {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 43;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ff2b45;
+  opacity: 0.78;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.voyage-restore-tab:hover {
+  opacity: 1;
+}
+
+/* Recovered Editions Popover anchored cleanly above VoyageDock */
+.editions-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(410px, calc(100vw - 24px));
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  z-index: 48;
+}
+
+.edition-item {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 0, 36, 0.24);
+  background: rgba(4, 0, 1, 0.92);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.edition-item:hover {
+  border-color: #ff2b45;
+  background: rgba(255, 0, 36, 0.14);
+}
+
+.edition-item[data-active='true'] {
+  border-color: #ff0024;
+  background: linear-gradient(135deg, rgba(255, 0, 36, 0.24), rgba(52, 0, 8, 0.72));
+  box-shadow: 0 0 18px rgba(255, 0, 36, 0.24);
+}
+
+/* Scrollable Recovered Chronicle Layer (Acts I-IV + HUD) */
+.chronicle-scroll-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  overflow-y: auto;
+  overflow-x: hidden;
+  --nav-h: 64px;
+}
+
+/* Standalone Recovered ZION / OUTTA SPACE HTML Overlay */
+.zion-iframe-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #000001;
+}
+
+.zion-return-bar {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 14px;
+  z-index: 72;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Off-Canvas Archive Drawer (All Belentani texts cleanly separated from Canvas) */
+.archive-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+  background: rgba(1, 0, 1, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.archive-scrim[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.archive-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(980px, 96vw);
+  z-index: 55;
+  transform: translateX(104%);
+  visibility: hidden;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 340ms;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgba(255, 0, 36, 0.42);
+  background:
+    linear-gradient(
+      170deg,
+      rgba(255, 0, 36, 0.08) 0%,
+      rgba(6, 0, 2, 0.97) 24%,
+      rgba(1, 0, 1, 0.99) 100%
+    );
+  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.96), 0 0 42px rgba(255, 0, 36, 0.16);
+}
+
+.archive-drawer[data-open='true'] {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+.archive-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 0, 36, 0.28);
+  background: rgba(8, 0, 2, 0.94);
+}
+
+.archive-drawer-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 22px 64px;
+}
+
+@media (max-width: 640px) {
+  .voyage-dock-shell {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+  }
+  .voyage-dock-pill {
+    padding: 8px 10px;
+  }
+  .archive-drawer-scroll {
+    padding: 14px 12px 56px;
+  }
+}
+
+/* ============================================================================
+   Google Drive Vault & Official Sign-In with Google Button
+   ============================================================================ */
+.drive-vault-card {
+  padding: 26px 24px;
+  border-radius: 14px;
+  display: grid;
+  gap: 14px;
+}
+
+.drive-vault-header {
+  padding: 14px 18px;
+  border-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.drive-scope-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 10.5px;
+  color: #ffb3be;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 0, 36, 0.08);
+  border: 1px solid rgba(255, 0, 36, 0.24);
+}
+
+.drive-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #ffe0e4;
+  background: rgba(255, 0, 36, 0.2);
+  border: 1px solid rgba(255, 42, 68, 0.55);
+}
+
+.drive-search-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.drive-input {
+  flex: 1;
+  min-width: 200px;
+  background: #040001;
+  border: 1px solid rgba(255, 0, 36, 0.34);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #f8ebee;
+  font-size: 12px;
+  outline: none;
+}
+
+.drive-input:focus {
+  border-color: #ff0024;
+  box-shadow: 0 0 12px rgba(255, 0, 36, 0.24);
+}
+
+.drive-split-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 14px;
+}
+
+.drive-list-pane,
+.drive-reader-pane {
+  padding: 14px;
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.drive-pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #030001;
+  border: 1px solid rgba(255, 0, 36, 0.24);
+  color: #f2dfe3;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow: auto;
+  max-height: 360px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.drive-textarea {
+  width: 100%;
+  background: #030001;
+  border: 1px solid rgba(255, 0, 36, 0.38);
+  border-radius: 10px;
+  padding: 12px;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.drive-skeleton {
+  height: 16px;
+  border-radius: 6px;
+  background: rgba(255, 0, 36, 0.14);
+}
+
+.confirm-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 1, 0.84);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.confirm-modal-box {
+  max-width: 460px;
+  width: 100%;
+  border-radius: 14px;
+  padding: 22px;
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .drive-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Official Google Identity Sign-In Button */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: #1f1f1f;
+  cursor: pointer;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 14px;
+  height: 40px;
+  letter-spacing: 0.25px;
+  outline: none;
+  overflow: hidden;
+  padding: 0 12px;
+  position: relative;
+  text-align: center;
+  transition: background-color 0.218s, border-color 0.218s, box-shadow 0.218s;
+  vertical-align: middle;
+  white-space: nowrap;
+  width: auto;
+  max-width: 400px;
+  min-width: min-content;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 20px;
+  margin-right: 10px;
+  min-width: 20px;
+  width: 20px;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  height: 100%;
+  justify-content: space-between;
+  position: relative;
+  width: 100%;
+}
+
+.gsi-material-button .gsi-material-button-contents {
+  flex-grow: 1;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+.gsi-material-button .gsi-material-button-state {
+  transition: opacity 0.218s;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.gsi-material-button:disabled {
+  cursor: default;
+  background-color: #ffffff61;
+  border-color: #1f1f1f1f;
+}
+
+.gsi-material-button:not(:disabled):hover {
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+}
+
+.gsi-material-button:not(:disabled):hover .gsi-material-button-state {
+  background-color: #303030;
+  opacity: 8%;
+}

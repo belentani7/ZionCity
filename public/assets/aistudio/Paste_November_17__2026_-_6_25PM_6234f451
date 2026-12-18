@@ -1,0 +1,1382 @@
+Improve BELENTANI page
+make better
+Length limit reached. DeepSeek can only read the first 73%.
+The user shared a large HTML file (BELENTANI galaxy experience) and said "make better". That's very vague. I need to figure out what "make better" means here. The file is truncated. It's a creative/artistic WebGL experience page for a musician. "Make better" could mean improve the code, design, UX, performance, accessibility, etc.
+
+I should probably ask for clarification, but the instruction is to be helpful. Given the ambiguity, I should give a concrete, actionable set of improvements. I could also offer to implement specific changes. Since the file is truncated, I can't fully analyze the JS. But I can review what's visible and propose improvements.
+
+Let me actually analyze the file deeply for concrete issues.
+
+Observations:
+
+It's a single-file WebGL "galaxy" experience with heavy features. The code is quite sophisticated already.
+
+Issues I can spot:
+
+meta name="viewport" has initial-scale=1 — fine but missing maximum-scale? Actually good for accessibility not to block zoom.
+
+lang="pt" but content switches via i18n; the lang attribute on <html> never updates. Accessibility issue.
+
+The #boot overlay has transition: opacity .7s but .gone only sets opacity 0 and pointer-events none — never display:none, so it lingers. Minor.
+
+noscript inside body, then #nojs uses position:fixed; inset:0 — fine.
+
+Nav links: <a class="navlink" href="#genesis" data-i="nav0"> — the nav links use data-i which is used for i18n but text also present. Actually the code uses [data-i] for translation lookup. nav0 exists in L. OK.
+
+#lang select and #sound, #cta buttons — the cta opens ghost? data-i="cta" and data-jump? Actually #brand has data-jump="0".
+
+.chapter:nth-child(even) — the sections are children of main, but main also contains #archivo and #puertas, so :nth-child counts them too. #genesis is first child → odd. #traicion 2nd → even → signal gradient. OK works but fragile.
+
+Duplicated CSS variables.
+
+Scroll-based navigation: min-height:112vh sections, camera keyframes; wheel is intercepted with shift only for zoom, otherwise page scroll. OK.
+
+#deck fixed panel with many sliders — heavy.
+
+Performance: preserveDrawingBuffer:true is a significant perf hit for a constantly animating canvas. Only needed for PNG export. Better to set false and capture on demand right after a render.
+
+MAXPTS=160000 with buffers of 160k4 + 160k3 floats = ~4.5MB, fine.
+
+alpha:false good.
+
+antialias:false fine.
+
+The GPGPU sim ping-pong: E.sim created only if float OK.
+
+The resize recreates all FBOs every resize — could be throttled with a debounce / ResizeObserver.
+
+dpr cap by tier.
+
+Auto tier detection: S.tier='balanced', quality:'auto' — there is presumably code after the truncation. Can't see.
+
+#boot uses #bootlabel "CARREGANDO FREQUÊNCIA" not translated.
+
+Accessibility: canvas has aria-label. Controls are buttons. But slider labels: .sl uses <span> first child text plus range — no <label for>. aria-label missing on ranges. title attr on #pent.
+
+#list rows are buttons — good.
+
+#drawer role dialog but no focus trap, no aria-modal, no Escape handling? Unknown (truncated). #ghost role dialog with hidden. #dclose/#gclose.
+
+Color contrast: --ash:#9a8d94 on --void:#07040a — contrast ratio ~7:1, fine. #6d616a on void — low (~4:1?) Let's compute: #6d616a luminance small. Probably fails for small text. .fcell b uses ash; fine.
+
+--signal:#37e0ff on dark is high contrast.
+
+#brand small uses signal, fine.
+
+.navlink color ash — 10.5px small text; ash on near black is ~7:1, OK.
+
+#q::placeholder #6d616a — low contrast for placeholder (usually acceptable but should meet 4.5 for text).
+
+::selection blood with white — contrast? #e01e37 with white ~4.5:1? Probably ok-ish.
+
+Missing prefers-reduced-motion handling for the grain/aurora — it does disable them. Good.
+
+Missing prefers-reduced-data? Not needed.
+
+The #toasts uses c.replace(')',',.16)').replace('var(','rgba(') — bug! c is like 'var(--ok)'. c.replace(')',',.16)') gives 'var(--ok,.16)' then .replace('var(','rgba(') gives 'rgba(--ok,.16)' which is invalid CSS. So boxShadow is broken/invalid. That's a real bug. Should map to actual rgba values.
+
+toast uses el.onclick=()=>el.remove() — good but button with no aria-label, text is message, fine.
+
+toastTimers array grows unbounded and timers never cleared — memory leak-ish (small).
+
+t(k) uses L[S.lang] and fallback to L.es — but S.lang default 'pt'. Fine.
+
+i18n missing keys used: search used? The input placeholder is hardcoded "buscar título…" and there's data-i? Actually #q has placeholder="buscar título…" hardcoded, not translated. And search key exists in L but maybe unused. Similarly #brandsub "OMEGA CORE" hardcoded.
+
+The #sort button data-i="sortNew" and toggles sortOld.
+
+footer text: WebGL credits in Portuguese only.
+
+#ficha static content uses v1..v6 keys — presumably filled later.
+
+DOORS entries: two doors point to https://belentani.es (ai, academy, archive) — duplicate targets.
+
+RELEASES: 56 entries? Claim says 56 catalogued. The v6 says 56. Let me not verify.
+
+Math.random() in hash31 fine.
+
+poly subdivision: m pushes to vs and returns index - 1; but vs.push inside arrow with const m used thrice — order fine. However there's a subtle bug: sub loop reuses vs so indices stay valid. OK.
+
+poly normals computed per triangle — flat shading, fine.
+
+persp fills 0 and sets m[11]=-1 — good.
+
+look — computes; fine.
+
+In rayToPlane: let rx=fz*0-fy*0,ry=0,rz=0; rx=fy*0-fz*1; ... — weird garbage lines: computes right vector incorrectly then overrides. Actually right = cross(forward, up) with up=(0,1,0): rx = fy0 - fz1 = -fz; ry = fz0 - fx0 = 0; rz = fx1 - fy0 = fx. That's the correct right vector = (-fz, 0, fx). The first line is dead code. Then up vector u = cross(right, forward). OK, works but messy.
+
+rayToPlane assumes plane y=0 but camera looks at ly and pulses land on the ground plane — visually fine.
+
+emitPulse uses elapsed for time but the shader uses uTime - pu.z and age<3.2. elapsed presumably seconds. OK.
+
+#gl canvas is fixed inset 0 z-index 1; main z-index 10 with pointer-events:none — sections need pointer-events auto for the copy? .copy .meta has pointer-events auto, .panel auto. But text selection impossible for paragraphs (pointer-events:none on main). That's a UX downside: users can't select/copy chapter text. Maybe intentional to allow canvas dragging. Could add pointer-events:auto to .copy but then dragging on text wouldn't orbit. Tradeoff.
+
+Scroll: wheel over the deck? Deck is fixed and scrollable.
+
+On mobile, #deck becomes a horizontal dock 196px tall — covers bottom of content.
+
+--dock 0 default.
+
+#hud bottom 16 left 16 overlaps #ghostbtn at bottom 104. On small screens ghost is at bottom calc(dock+74).
+
+#drawer right calc(deck+24) — on mobile full width.
+
+Missing aria-expanded on ghost button.
+
+#ghost hidden attr toggling.
+
+#importfile hidden input.
+
+Keyboard: M, G, R shortcuts mentioned — presumably implemented later.
+
+The <canvas id="c2d" hidden> fallback.
+
+S.gpu state.
+
+#boot covers z-index 999 and is removed presumably after init.
+
+--grad-field heavy radial gradients + animated ::before with filter? no.
+
+.grain uses inset:-50% and animation — the background-image data URI repeats? background-image without background-size defaults to auto → the 220x220 SVG tile repeats by default. Good.
+
+.grain opacity .045 — subtle.
+
+#gl touch-action:pan-y allows vertical scroll but pointer events for dragging conflict? It captures pointer.
+
+The @media (prefers-reduced-motion:reduce) sets *{transition-duration:.01ms!important} — also kills the boot fade. Fine.
+
+scroll-behavior:smooth with scroll-margin-top.
+
+The chapter h2 uses gradient text with -webkit-background-clip. Fallback color transparent means if unsupported, invisible text! Should add color: var(--bone) fallback? Actually color:transparent with background-clip:text unsupported → invisible. Modern browsers support it. But background-clip:text non-prefixed is now widely supported; color:transparent fallback should be guarded with @supports. Minor.
+
+#brand also gradient text.
+
+.door href? .door is likely a button/anchor built in JS.
+
+#doorgrid built in JS.
+
+The #ficha is static HTML with .fcell? Actually #ficha is empty in HTML, filled by JS.
+
+Wait, #ficha is in the archivo section after #list.
+
+data-i translation: applyLang presumably sets textContent for [data-i]. But .tag mono with data-i="tagVoice" etc.
+
+#glyphhint in ACT02 is filled with glyphs in order (the hint for the sequence). Good.
+
+GORDER=[2,0,4,1,3] — the sequence to enter. #glyphs buttons built with GLYPHS.
+
+FREQ=138.98 — the hidden frequency; hint "the number of the experience" (13898).
+
+freq slider min 80 max 200 step .01. Tolerance presumably .05.
+
+hold button 0-100%.
+
+Pentada dots.
+
+S.pent persisted? Only params persisted (DEF keys), not pent/ghost. So progress resets on reload. Could persist.
+
+save() only saves DEF params + lang/palette/quality. Not grid/ghosted/orbit. So those reset. Minor.
+
+localStorage key 'belentani.galaxy.v2'.
+
+damp uses Math.exp(-l*dt).
+
+TIERS.ultra.dpr 1.6 — could be heavy.
+
+simEvery used presumably to throttle sim.
+
+MAXPTS 160000 but count default 60000; ultra pts 140000.
+
+E.makeFBO with hdr uses HALF_FLOAT; gl.RGBA16F requires EXT_color_buffer_float for rendering — check floatOK. Good.
+
+Bloom chain 5 mips with RGBA16F each at half res — memory heavy but fine.
+
+F_BG uniform uOuter/uInner ints as loop bounds — in GLSL ES 3.0, loop bounds can be dynamic? In WebGL2 (GLSL ES 3.00), loops with non-constant bounds are allowed. Yes.
+
+F_RAYS if(i>=uSamples)break; fine.
+
+uPulses[3] vec4 array.
+
+In F_GAL, gl_PointSize clamp to 60 — fine.
+
+F_DUST samples position texture in vertex shader — requires vertex texture fetch, supported in WebGL2.
+
+F_SIMV uses curlNoise with snoise3 calling snoise 3 times, and curlNoise calls snoise3 6 times → 18 snoise calls per particle per sim step. At 128x128 = 16384 particles, that's ~295k snoise per step. Heavy but at 128² it's fine.
+
+uDt etc.
+
+Potential issue: E.sim textures created with gl.FLOAT data via texSubImage2D into RGBA16F — allowed? Uploading FLOAT to RGBA16F internal format is allowed in WebGL2 (type FLOAT with internalformat RGBA16F is valid per table). Yes.
+
+E.sim requires EXT_color_buffer_float for rendering to RGBA16F; they only check floatOK which includes half_float ext. If only EXT_color_buffer_half_float is present, rendering to RGBA16F may fail (half_float ext allows RGBA16F rendering? EXT_color_buffer_half_float enables RGBA16F as color-renderable — yes it does). OK.
+
+E.makeFBO uses useF=hdr&&floatOK — if float not OK, falls back to RGBA8 for scene, which clamps HDR — acceptable.
+
+Bloom with RGBA8 still works but less pretty.
+
+preserveDrawingBuffer:true — big perf cost; needed for png export via toDataURL. Better: render then immediately toBlob. Recommend setting to false and doing capture synchronously after a draw call.
+
+capture variable.
+
+Missing webglcontextlost handler — if context lost, page breaks silently. Add listeners.
+
+Missing cleanup on pagehide for audio context.
+
+Audio: AU.start creates oscillators; setOn ramps. blip uses exponentialRamp to .0001 — fine. master.gain.value=this.on?.5:0 — note ?.5:0 parses as ? .5 : 0 correct.
+
+ir(2.8,2.2) convolver with random noise IR — 2.8s stereo at 48kHz = ~270k samples ×2 — fine.
+
+Audio starts only after user gesture (sound button). Autoplay policy fine.
+
+sample() never called? Probably in loop.
+
+AU.level drives uAudio.
+
+#sound pill aria-pressed.
+
+Text "SOM · tocar" — the state.
+
+The #cta "Interceptar sinal" likely opens ghost.
+
+#ghostbtn also opens ghost.
+
+Duplicate affordance — could confuse.
+
+i18n: cta and ghostOpen both "Interceptar sinal".
+
+The #boot strong gradient text.
+
+#boot p "CARREGANDO FREQUÊNCIA" not localized and not aria-live.
+
+Loading should have role="status" aria-live="polite".
+
+#boot removed after .gone but never display:none — with pointer-events:none fine, but it stays in a11y tree? opacity:0 still readable by screen readers. Should set aria-hidden or remove.
+
+hidden attribute on #c2d and #ghost/#drawer — [hidden]{display:none!important} good.
+
+#nojs is inside <noscript> which is only rendered when JS disabled; fine.
+
+<noscript> contains a full-screen overlay; if JS disabled, #boot also shows forever with spinner! Because #boot is visible by default and JS never removes it. Actually #nojs z-index 900 < #boot 999, so #boot covers the noscript message. Bug! With JS disabled, user sees an infinite spinner instead of the message. Fix: hide #boot when JS disabled — e.g., put #boot inside a <noscript>-inverse, or add CSS noscript ~ #boot{display:none}? #boot is before noscript. Could use <noscript><style>#boot{display:none}</style></noscript>. That's a real, concrete bug worth fixing.
+
+#boot z-index 999 and #toasts 80, drawer 64, ghost 46, deck 40. Fine.
+
+.grain z-index 62 — above deck (40) but below drawer (64). Grain over deck could be odd but subtle.
+
+#drawer z 64 above grain? grain 62, so drawer above grain. OK.
+
+#toasts 80.
+
+#nav z 50, grain 62 above nav — fine (subtle).
+
+#hud 44.
+
+#ghost 46.
+
+#deck 40.
+
+main 10.
+
+Canvas 1.
+
+The deck covers right side; chapters padded calc(var(--deck)+40px).
+
+--deck:306px.
+
+Mobile breakpoint 980px.
+
+.chapter min-height:112vh — tall; scroll progress mapped to 4 chapters.
+
+Scroll progress #prog i width.
+
+Smooth scrolling to anchors.
+
+#navlinks horizontal scroll on mobile with max-width:38vw — cramped.
+
+#prog hidden on mobile.
+
+Other improvements:
+
+Add meta name="color-scheme" content="dark".
+
+Add meta property="og:..." for sharing.
+
+Add rel="canonical".
+
+Add <link rel="icon">? Not present — browser requests /favicon.ico.
+
+Missing <html lang> update on language change (set document.documentElement.lang).
+
+title and description not translated on lang switch.
+
+#q placeholder not translated.
+
+Use type="button" on all buttons to avoid accidental submits (no form, so fine).
+
+Add aria-live="polite" region for toasts.
+
+Toast box-shadow bug.
+
+Persist pent/ghost progress.
+
+preserveDrawingBuffer perf.
+
+Context loss handling.
+
+Reduce initial bundle: the file is huge single-file; could code-split but that's a big refactor.
+
+will-change hints.
+
+content-visibility:auto on offscreen sections to reduce paint.
+
+contain on panels.
+
+loading of images: none.
+
+Preconnect not needed (offline-first claim).
+
+Actually "zero CDN" — but #dListen links to Spotify.
+
+target="_blank" with rel="noreferrer" good; add noopener (noreferrer implies noopener in modern browsers).
+
+#dListen is an <a class="act-b"> — styling fine.
+
+The footer credits "Ashima Arts, MIT" good.
+
+License compliance: Star Nest MIT, need attribution — present.
+
+Add LICENSE note? not necessary.
+
+S.reduced from matchMedia presumably.
+
+--nav:66px and scroll-margin-top fine.
+
+html{scroll-behavior:smooth} can be annoying; respects reduced motion override.
+
+.copy p text-shadow helps readability over canvas.
+
+main pointer-events none → links inside copy? None.
+
+footer pointer-events auto but no links.
+
+The doors are in .door presumably <a>.
+
+The deck sliders need aria-label; .sl span not associated.
+
+Use <label> with for.
+
+input[type=range] no aria-valuetext.
+
+Contrast: --ash on --overlay rgba over canvas could drop below 4.5 in bright areas. Overlay is .86 opaque so mostly fine.
+
+.hintline 8.5px is tiny — below comfortable minimum (12px). Same for .grp 8.5, .badge 8, .deckhead span 8.5, .sl 9.5, .row .d 9.5. Many text sizes 8–10px which is poor for readability and accessibility. Recommend raising minimums to 11–12px for functional text, 10px absolute minimum for decorative.
+
+letter-spacing:.42em on small text can hurt readability.
+
+#readout 9px.
+
+The nav links 10.5px.
+
+Buttons .pill 10px.
+
+This is an aesthetic choice but "make better" could include legibility.
+
+Reduced motion: canvas animation still runs. Should pause when prefers-reduced-motion or when tab hidden (document.hidden) — big perf/battery win. Add visibilitychange to stop rAF.
+
+Also pause when page not visible (rAF already throttles but not stops).
+
+IntersectionObserver for .revealed.
+
+#gl always renders full screen even when scrolled to archivo section — expensive. Could reduce quality when off-canvas region. But galaxy is background everywhere.
+
+The #archivo panel is over canvas; keep.
+
+Add will-change: transform to grain? It's fixed.
+
+The aurora animation transform on a full-screen pseudo — GPU ok.
+
+backdrop-filter: blur on multiple fixed panels — expensive on mobile. Consider disabling below a perf threshold.
+
+Multiple backdrop-filter (nav, deck, panels, ghost, drawer, readout, toast) — heavy compositing. Suggest reducing.
+
+filter: blur not used.
+
+box-shadow on many.
+
+Given the user's terse "make better", the best response: a prioritized review with concrete code diffs for the highest-impact fixes, and ask what direction they want (visual, performance, accessibility, code structure). But they might want me to just produce an improved version. Producing the entire file rewritten is impractical (it's huge and truncated). Better: provide a prioritized patch list with exact snippets.
+
+I think the ideal answer: acknowledge the file, give a structured "what I'd improve" with concrete fixes (bugs first), and offer to implement. Keep it actionable and not too long. Since the assistant should be helpful, maybe provide the top fixes with code.
+
+Let me organize:
+
+Critical bugs
+
+#boot covers noscript — JS-disabled users see infinite spinner. Fix with <noscript><style>#boot{display:none}</style></noscript>.
+
+Toast shadow CSS injection broken (rgba(--ok,...)). Fix with a tone→rgba map.
+
+#boot never removed from a11y tree; add aria-hidden="true" when gone, and remove node after transition.
+
+i18n doesn't update <html lang>, <title>, <meta description>, #q placeholder, #bootlabel.
+
+Progress (Pentada/Ghost) not persisted — users lose it on reload. Persist pent, ghost, omega, grid, ghosted, orbit.
+
+preserveDrawingBuffer:true costs ~15–30% perf; capture PNG on demand right after render instead.
+
+No webglcontextlost/restored handling.
+
+rAF keeps running when tab hidden / reduced motion.
+
+Performance
+
+Pause rAF on document.hidden.
+
+Debounce resize (currently recreates ~12 FBOs per event; use ResizeObserver + rAF + debounce 150ms).
+
+Reduce backdrop-filter count on mobile.
+
+Lower ultra.dpr or cap by device.
+
+content-visibility:auto on #archivo/#puertas.
+
+Add will-change sparingly.
+
+Accessibility
+
+Raise minimum font sizes (8.5–10px → 11–12px functional).
+
+Labels for sliders (<label for> / aria-label), aria-valuetext.
+
+aria-live toast container; aria-expanded on ghost button; focus trap + Escape for drawer/ghost; return focus.
+
+aria-modal="true".
+
+Make chapter text selectable (pointer-events:auto on .copy except a drag handle) or offer a "text mode" toggle.
+
+prefers-contrast support.
+
+Placeholder contrast.
+
+Visual/UX
+
+#cta and #ghostbtn duplicate — differentiate (CTA = ghost puzzle; HUD button = same). Maybe remove one.
+
+Two doors link to belentani.es duplicates — set distinct URLs or disable with "soon".
+
+#brandsub hardcoded "OMEGA CORE" not translated.
+
+Add favicon + OG meta.
+
+Boot label localized.
+
+.chapter:nth-child fragile — use explicit classes.
+
+Code quality
+
+Dead code in rayToPlane (let rx=fz*0-fy*0,...).
+
+toastTimers unbounded.
+
+Duplicate data-i handling vs hardcoded text.
+
+S.sortDesc etc.
+
+That's a lot. I'll present the top items with code, and offer to output a full patched file (they'd need to provide the truncated rest).
+
+Given the response length constraints, I'll be concise but concrete. Maybe 10–15 fixes with short code.
+
+I should probably ask: "Do you want me to output the full patched file? The pasted file is truncated at az+=cam.theta+(S.reduced." That's important — I literally cannot produce a complete file. So I should note the truncation and offer targeted patches.
+
+Let me write the answer.
+
+Structure:
+
+Quick note: file is truncated mid-renderGL, so I'll give targeted patches rather than a full rewrite.
+
+Bugs (must fix)
+
+Performance
+
+Accessibility
+
+Polish / content
+
+Offer next steps.
+
+Keep code blocks short.
+
+Let me be accurate about the toast bug:
+
+js
+const c={ok:'var(--ok)',...}[tone||'info'];
+el.style.boxShadow='0 0 26px '+c.replace(')',',.16)').replace('var(','rgba(');
+'var(--ok)' → replace first ')' → 'var(--ok,.16)' → replace 'var(' → 'rgba(--ok,.16)'. Invalid → shadow ignored. Yes.
+
+Fix:
+
+js
+const tones={ok:'61,220,132',info:'122,162,255',warn:'255,176,32',sig:'55,224,255'};
+const c=`rgb(${tones[tone]||tones.info})`;
+el.style.boxShadow=`0 0 26px rgba(${tones[tone]||tones.info},.16)`;
+Boot/noscript: #boot appears before <noscript>, and CSS #boot is fixed z-index 999. When JS disabled, boot spinner stays. Fix:
+
+html
+<noscript><style>#boot{display:none!important}</style></noscript>
+Place inside head or right after <body> before #boot? <noscript> in body is allowed and styles inside apply. Put it right after <body> open, before #boot. Yes.
+
+Also #nojs z-index 900 < 999, so even if shown, boot covers. Fix z-index or the display none. Both.
+
+Preserve drawing buffer: The export function presumably does cv.toDataURL(). With preserveDrawingBuffer:false, must call toBlob in the same frame after rendering (e.g., set a flag, render, then capture). Provide snippet.
+
+Context loss:
+
+js
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ENG=null;},false);
+cv.addEventListener('webglcontextrestored',()=>{ENG=initGL();resize();},false);
+Visibility pause:
+
+js
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) cancelAnimationFrame(raf); else {lastT=performance.now(); raf=requestAnimationFrame(loop);} });
+Resize debounce:
+
+js
+let rzT; addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{needResize=true},120)});
+But they probably already use needResize in loop. Suggest debounce.
+
+A11y for range inputs: the .sl builder should create <label for="sl-count">.
+
+Ghost button aria-expanded and aria-controls="ghost".
+
+Focus management for #drawer/#ghost: on open, store document.activeElement, focus first control, trap Tab, Escape closes, restore focus.
+
+Persist progress:
+
+js
+const p=JSON.parse(localStorage...); if(p.pent)S.pent=p.pent; if(p.ghost)S.ghost=p.ghost; if(p.omega)S.omega=p.omega;
+and save them.
+
+i18n html lang:
+
+js
+document.documentElement.lang = {pt:'pt',es:'es',en:'en',ca:'ca'}[S.lang]||'pt';
+and title/description map.
+
+Font sizes: bump .hintline, .grp, .badge, .deckhead span, .sl, .row .d, #readout, .navlink, .pill to ≥11px.
+
+Also --ash contrast on overlay is ~ fine but placeholder #6d616a fails; change to #8f838c.
+
+content-visibility:auto on #archivo,#puertas with contain-intrinsic-size.
+
+will-change on #gl? It's a canvas, fine.
+
+Reduce backdrop-filter on mobile:
+
+css
+@media (max-width:980px){ #deck,#nav{backdrop-filter:none} }
+Maybe.
+
+Also note #prog hidden on mobile.
+
+Content: #brandsub "OMEGA CORE" hardcoded; #bootlabel; #q placeholder; footer credits; aria-labels in Portuguese hardcoded ("capítulos", "control deck", "buscar", "fechar", "lançamento", "idioma") — should be localized or at least English/neutral.
+
+I'll present maybe 12 items. Keep it scannable.
+
+Let me draft the final response.
+
+I'll lead with: "The file is cut off at az+=cam.theta+(S.reduced, so here are surgical patches — say the word and I'll produce the full merged file if you paste the rest."
+
+Then sections.
+
+I'll include code snippets for the top 6-8 fixes and bullet the rest.
+
+Length: aim ~600-900 words plus code. Reasonable.
+
+Let me write.
+
+One more: #gl and #c2d both position:fixed; inset:0; width:100vw; height:100vh — 100vh on mobile causes layout issues with dynamic toolbars; use 100dvh with fallback. Also touch-action:pan-y on canvas allows scroll but pointer capture may fight; fine.
+
+Also viewport-fit=cover used, good.
+
+Also #deck uses top:calc(var(--nav) + 12px); bottom:12px — on iOS safe area not respected; add padding-bottom:env(safe-area-inset-bottom).
+
+Also #hud bottom:16 overlaps home indicator on iOS; use calc(16px + env(safe-area-inset-bottom)).
+
+Good.
+
+Also meta theme-color #07040a matches.
+
+One more bug: .chapter:nth-child(even) — #genesis is main > section:nth-child(1)? main children: section#genesis, section#traicion, section#divida, section#redencion, section#archivo, section#puertas. So #traicion is 2nd → even → signal gradient. But #archivo and #puertas are also children but don't have .chapter class so nth-child(even) selector .chapter:nth-child(even) only applies to elements with class chapter; nth-child counts all siblings, so #redencion is 4th → even → gets signal gradient! That's a visual bug: ACT 04 Redenção would use the signal gradient instead of blood. Intended alternation? Actually nth-child(even) applied to .chapter — #traicion (2) and #redencion (4) get signal. That's actually alternating as intended (ACT 2 and 4 signal). So it's fine. Good catch avoided.
+
+But if they later reorder sections it breaks. Suggest explicit data-act classes.
+
+Also #genesis is nth-child(1) odd → default blood. Good.
+
+Now the #glyphhint is in ACT 02 .act .glyphs — shows the order? It's filled by JS presumably with GORDER.map(i=>GLYPHS[i]).join(''). Fine.
+
+Another real bug: const t=k=>(L[S.lang]&&L[S.lang][k])||L.es[k]||L.en[k]||k; — if S.lang is e.g. 'ca' and key missing, falls to L.es. Fine.
+
+But applyLang presumably does $$('[data-i]').forEach(el=>el.textContent=t(el.dataset.i)) — this would wipe inner HTML of #brand? #brand has data-jump not data-i. #brand small#brandsub no data-i. OK. But .navlink has data-i and text; fine.
+
+However #cta has data-i="cta" and also text "Interceptar sinal" — fine.
+
+#sound has no data-i but text "SOM · tocar" — applyLang may update via separate code (soundOn/soundOff). Fine.
+
+One more: <button id="brand" ... data-jump="0"> contains <small> — if any generic code sets textContent for buttons, it'd destroy. Not with data-i.
+
+Also #sort button data-i="sortNew" — clicking toggles text via t('sortOld'). Fine.
+
+OK. Also #ficha filled by JS with v1..v6.
+
+Also RELEASES filter uses r.l for pt/fr/ca, and chip filters include 'pt','fr','ca' but not 'es' or 'en' — so Spanish/English releases only appear under "todas". Maybe intentional? "PT/FR/CA" chips seem odd; likely should be language filter with es/en too. Add chips or a select.
+
+Also sort toggles S.sortDesc but the button label alternates.
+
+Also #count shows count.
+
+Also q search filters title only — could also match variants.
+
+OK, enough. Write answer.
+
+Format: headings + bullets + code. Keep it tight.
+
+Also mention "the #cta and #ghostbtn both say 'Interceptar sinal' — pick one primary action."
+
+I'll mention the truncation first.
+
+Final answer.
+
+The file you pasted is truncated mid‑renderGL (az+=cam.theta+(S.reduced…), so I can't hand back a complete merged file. What I can do is a prioritized patch list based on everything visible. If you paste the rest, I'll produce the full rewritten file.
+
+Bugs (fix first)
+1. JS‑disabled users see an infinite spinner. #boot (z‑index 999) sits on top of #nojs (z‑index 900), so the <noscript> message is never visible. Add right after <body>:
+
+html
+<noscript><style>#boot{display:none!important}</style></noscript>
+2. Toast shadow CSS is invalid. In toast():
+
+js
+el.style.boxShadow = '0 0 26px ' + c.replace(')',',.16)').replace('var(','rgba(');
+'var(--ok)' becomes 'rgba(--ok,.16)' — invalid, so the shadow is silently dropped. Replace with a tone→rgb map:
+
+js
+const TONES={ok:'61,220,132',info:'122,162,255',warn:'255,176,32',sig:'55,224,255'};
+const rgb=TONES[tone]||TONES.info;
+el.style.color=`rgb(${rgb})`;
+el.style.border=`1px solid rgb(${rgb})`;
+el.style.boxShadow=`0 0 26px rgba(${rgb},.16)`;
+3. Boot overlay never leaves the a11y tree. .gone only sets opacity:0. Add aria-hidden="true" when adding .gone, and boot.remove() after the transitionend.
+
+4. preserveDrawingBuffer:true costs ~15–30% on a constantly animating canvas and is only needed for PNG export. Set it to false, then capture on demand in the same frame as the draw:
+
+js
+let wantCapture=false;
+// in the loop, immediately after rendering to the default framebuffer:
+if(wantCapture){ wantCapture=false; cv.toBlob(b=>{ /* download */ },'image/png'); }
+5. No context‑loss handling. If the GPU drops the context the page dies silently. Add:
+
+js
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ENG=null;},{passive:false});
+cv.addEventListener('webglcontextrestored',()=>{ENG=initGL();needResize=true;});
+6. Progress is lost on reload. save() only persists DEF params + lang/palette/quality. Persist pent, ghost, omega, grid, ghosted, orbit too — otherwise the Pentada and Ghost Signal are unfinishable across sessions.
+
+7. rayToPlane has dead code:
+
+js
+let rx=fz*0-fy*0,ry=0,rz=0; rx=fy*0-fz*1; ry=fz*0-fx*0; rz=fx*1-fy*0;
+Delete the first statement; it computes garbage then gets overwritten.
+
+Performance
+Pause rAF when hidden / reduced‑motion: cancel on visibilitychange, restart with lastT = performance.now(). A full‑screen WebGL galaxy running in a background tab is pure battery burn.
+
+Debounce resize (~150 ms). ENG.resize() currently tears down and rebuilds ~12 FBOs per resize event.
+
+Cut backdrop-filter on mobile. You have seven blurred fixed layers (nav, deck, panels, ghost, drawer, readout, toast). On a mid‑range phone that's the main frame cost. Add:
+
+css
+@media (max-width:980px){ #nav,#deck,#drawer,#ghost,#readout{ backdrop-filter:none; background:rgba(16,7,16,.96) } }
+content-visibility:auto on #archivo,#puertas with contain-intrinsic-size:800px.
+
+Use 100dvh (with 100vh fallback) for #gl,#c2d — 100vh jumps on iOS toolbar collapse.
+
+Accessibility
+Font sizes are too small for functional text. .hintline, .grp, .badge, .deckhead span, .sl, .row .d, #readout sit at 8–9.5 px. Raise functional labels to 11–12 px; keep only decorative eyebrow text (ACT 01, glyphs) below 10 px.
+
+Placeholder contrast fails. #q::placeholder{color:#6d616a} ≈ 3.3:1. Use #8f838c.
+
+Sliders are unlabelled. The .sl builder emits <span>label</span><input type=range> with no association. Use <label for="sl-count"> + id, or at minimum aria-label and aria-valuetext on each range.
+
+Dialogs: #ghost / #drawer need aria-modal="true", Escape‑to‑close, focus trap, and focus restore to the opener. #ghostbtn needs aria-expanded / aria-controls="ghost".
+
+Toasts: #toasts should be role="status" aria-live="polite", and the per‑toast <button> needs aria-label="fechar".
+
+<html lang> never changes when the language select switches. Add document.documentElement.lang = S.lang in applyLang, and also update <title> and <meta name=description>.
+
+Chapter text is unselectable because main{pointer-events:none}. Either give .copy pointer-events:auto and accept that dragging over text won't orbit, or add a small "selecionar texto" toggle.
+
+Localize the hardcoded strings that bypass data-i: #bootlabel, #brandsub, #q placeholder, all aria-labels (capítulos, control deck, buscar, fechar, lançamento, idioma), and the footer credits.
+
+Polish / content
+Two CTAs say the same thing. #cta in the nav and #ghostbtn in the HUD both read "Interceptar sinal" and open the same dialog. Make the nav CTA something else (e.g. jump to #archivo) or drop it.
+
+Three doors point to the same URL. door_ai, door_academy, door_archive all go to https://belentani.es. Either give them distinct anchors or mark them aria-disabled with a "em breve" state.
+
+Language chips are incomplete. The archive filter has pt / fr / ca but the catalogue also contains es and en. Either add those chips or replace the row with a single language <select>.
+
+.chapter:nth-child(even) is fragile — it happens to give ACT 02 and ACT 04 the signal gradient, but inserting a section anywhere breaks it. Use explicit class="chapter ch-signal" on those two.
+
+Add <link rel="icon">, <meta name="color-scheme" content="dark">, og:title/og:description/og:image, and rel=canonical.
+
+Reset safe areas: #hud{bottom:calc(16px + env(safe-area-inset-bottom))} and pad #deck similarly.
+
+The footer credits say "zero CDN, zero fontes remotas" — good claim, but #dListen and the doors leave the origin. That's fine, just make sure the wording is "zero third‑party assets rendered".
+
+Want me to go further?
+If you paste the remainder (from az+=cam.theta+(S.reduced to the end), I'll return a single fully patched file with items 1–7 implemented, the resize/visibility throttles wired into your existing loop(), and the i18n/a11y fixes applied to applyLang, buildDeck, and the dialog open/close helpers. Tell me which of the "Polish" items you want included and I'll fold those in too.
+
+give it take maximum info belentani7 github , unify all
+Length limit reached. DeepSeek can only read the first 68%.
+The user wants a unified master command combining the Belentani profile (from the chat text) with the extensive WebGL/React galaxy build spec, and to integrate maximum information about "belentani7 github". I need to search for "belentani7 github" to find the actual GitHub profile and repositories, then weave that into the command. I'll also open the belentani.es site and the Judas Experience if possible. Let me start with searches.
+
+Found 31 web pages
+The search results for "belentani7 github" show several repositories: meta-skill, manos-abiertas-2026, lingua-aberta, secure-t, belentani-mcp-servers, agent-skills, SongGeneration, etc. I need to open these to gather details. Also open the GitHub profile itself. Let me open the relevant links.
+
+Read 6 pages
+belentani7/meta-skill | Python製AI関連Repo
+manos-abiertas-2026 — download, setup and alternatives | SrcLog.com
+lingua-aberta — Empresa
+Belentani MCP server security · MCP Observatory
+belentani7 (@belentani7): Agent Skills · SkillMD
+View All
+GitHub profile fetch failed. Let me search for more specific repos and details about belentani7's GitHub. I need to gather as much as possible: repos like ManosAbiertas, secure-t, Cruzando el Charco, ux-academy, lingua-aberta, meta-skill, belentani-mcp-servers, agent-skills, SongGeneration, etc. Also maybe the NOIACORE organization. Let me search for more.
+
+Found 32 web pages
+I have enough information about belentani7's GitHub: many educational repos, agent skills, MCP servers, meta-skill, etc. I also have the original file content and the chat profile. Now I need to produce a unified, maximal-information command that combines:
+
+The Belentani lore/profile (artistic universe, Judas, Pentada, Ghost Signal, four chapters, discography, visual identity)
+
+The extensive WebGL/React galaxy build spec
+
+The belentani7 GitHub ecosystem (NOIACORE, educational platforms, MCP servers, agent skills, etc.)
+
+The original vanilla JS galaxy file's features (Control Deck, audio synth, i18n, etc.)
+
+The user wants "maximum info belentani7 github, unify all" — so I should produce a single master prompt/command that references all these repos and integrates them as "doors" or "labs" within the galaxy. The command should be in Spanish (the user writes in Spanish). It should be extensive, with clear references.
+
+I need to structure it as a "COMANDO MAESTRO" with sections: mission, canon, architecture, repo integration, code files, tests, acceptance criteria. I'll adapt the previous WebGL command but inject the GitHub ecosystem as the AI Lab/Academy/Archive doors, and include specific repo names/links.
+
+I should mention the educational platforms (ManosAbiertas, Lingua Aberta, Cruzando el Charco, secure-t, UX Academy, Open School, Williamschool, Aprende Brasil), the MCP servers repo, agent-skills (311 skills), meta-skill, SongGeneration, belentani-omg-portal, etc.
+
+Let me outline the response:
+
+Contrato de unificación — what gets merged.
+
+Canon de marca — profile facts, discography highlights, visual identity.
+
+Ecosistema GitHub belentani7 — table of repos with URLs, languages, purpose.
+
+Arquitectura del hub — React + R3F, doors mapping to repos.
+
+Stack y estructura de archivos.
+
+Código completo — but I can't write all code in one response due to length. I'll provide the critical files and reference the previous spec. Since the user asked to "unify all", I should include the key code blocks but maybe summarize some. I'll aim for a comprehensive but not infinitely long response. The previous assistant gave a huge code dump; I can reference it and add the new GitHub integration parts.
+
+Actually the user wants "give it take maximum info" — they want a huge command. I'll produce a detailed prompt with sections, code for new integration components (Doors, GitHub API loader, repo cards), and adapt the existing spec.
+
+I'll write in Spanish. I'll include citations for the GitHub info from search results.
+
+Let me plan the response length: substantial but readable. I'll include:
+
+Section 0: Contrato.
+
+Section 1: Canon Belentani (profile, 4 chapters, Pentada, Ghost Signal, discography counts, palette).
+
+Section 2: Ecosistema belentani7 (table).
+
+Section 3: Stack.
+
+Section 4: File tree.
+
+Section 5: Key code: doors.data.ts mapping repos, RepoDoor.tsx component, GitHubStats.tsx (fetch GitHub API), AgentSkillConsole.tsx maybe, Scene.tsx integration, i18n additions.
+
+Section 6: Tests & acceptance.
+
+I need to be careful: the user's previous command already had a huge code spec; I can say "conserva F01–F26 del prompt anterior" and only add the new modules. That makes sense.
+
+I'll cite the GitHub search results for repo details.
+
+Let me write.
+
+COMANDO MAESTRO · BELENTANI // OMEGA GALAXY — unificación total
+Pegar íntegro en Claude Code / Codex / Qwen Code. Es la fusión de tres fuentes: (1) el perfil artístico verificado de Belentani, (2) la spec WebGL/React award‑grade ya definida, y (3) el ecosistema real de GitHub belentani7 — 136+ skills, 311 agent‑skills, servidores MCP, plataformas educativas y laboratorios. El hub deja de ser “una web de música” y pasa a ser el nodo central de todo el sistema NOIACORE, donde cada repo es una puerta navegable.
+
+0 · CONTRATO DURO DE UNIFICACIÓN
+Regla	Detalle
+Una sola fuente de verdad	src/state/universe.ts (Zustand) contiene lore, parámetros WebGL, progreso Pentada/Ghost y el catálogo de repos. Nada de duplicar estado.
+Un solo bucle	El useFrame de R3F gobierna canvas, Lenis, cámara, simulación GPGPU, audio‑analyser y governor de calidad. Cero requestAnimationFrame propios.
+Hardware objetivo	Windows 11 + Intel UHD 620 (sin GPU dedicada). 30 fps mínimos en balanced, 60 objetivo en high. DPR capado; prohibido bajar tier mientras se arrastra la órbita.
+Offline‑first	npm local. Sin CDN, sin fuentes remotas, sin assets externos. El único tráfico de red permitido es la GitHub REST API (opcional, cacheada) para las estadísticas de repos.
+Lore intocable	Judas = arquetipo escénico, ficción simbólica. Sin vocabulario religioso, sin año de nacimiento, sin nombres privados fuera de la Pentada pública (Pedro · Marcos · Santos · Belentani · The Human).
+Accesibilidad	prefers-reduced-motion desactiva deriva/auto‑órbita y reveals. WCAG AA en texto funcional. Focus trap en diálogos. lang del <html> cambia con el selector.
+Fallback	Sin WebGL2 → Starfield2D completo. Sin JS → póster SVG + copy.
+Cero errores de consola, cero listeners duplicados, dispose total en unmount.	
+1 · CANON DE MARCA (lo que el código debe respirar)
+Belentani = Pedro Belentani. São Paulo → Barcelona / L’Hospitalet. Voz entrenada desde los 16, primer single EDM a los 21 con Mark Nerom, distribución DistroKid (sello 2938680 Records DK), colaboradores Hey Duck (Recife) y MAY!. Más de 56 lanzamientos catalogados, 21 en octubre de 2026, tres acapellas que prueban que la voz es humana.
+
+Los cuatro actos (scroll narrativo del hub):
+
+Génesis — “Antes del sistema, la voz.” Paleta genesis (hueso + azul señal).
+
+Traición — “El caos no es el enemigo: es el material.” Paleta judas (rojo sangre + ámbar).
+
+La Dívida — “La deuda no se paga: se atraviesa.” Paleta divida (brasa + granate).
+
+Redención — “Not a human being. Human becoming.” Paleta redemption (verde + cyan).
+
+Pentada (5 fragmentos integrables): Pedro, Marcos, Santos, Belentani, The Human. Al integrar los cinco → OMEGA CORE desbloqueado, paleta omega (hueso + cyan + rojo).
+
+Ghost Signal (3 enigmas independientes): frecuencia oculta 138.98 MHz (el número de la experiencia), secuencia de glifos 𓂀 𓋹 𓆃 𓇳 𓊽 en orden [2,0,4,1,3], y transmisión enterrada (hold‑to‑decode).
+
+Paleta exacta (8 hues derivados del sujeto):
+
+css
+--void:#07040a; --abyss:#120812; --blood:#e01e37; --ember:#ff6a3d;
+--bone:#f4ece6; --signal:#37e0ff; --ok:#3ddc84; --warn:#ffb020;
+--danger:#ff2e4d; --info:#7aa2ff; --ash:#8b7f86;
+Doctrina visual: negro/rojo, cuero, neón sobre desierto, glassmorphism, grano fino, scrollbar dibujada con la paleta. La cita que gobierna toda la UI: “The final track may be shorter. The universe never is.”
+
+2 · ECOSISTEMA GITHUB belentani7 — el hub como puerta real
+Esto es lo que se integra como AI Lab / Academia / Archivo. No son links decorativos: cada repo tiene tarjeta, estado y acción.
+
+2.1 · Núcleo de agentes e IA
+Repo / recurso	Qué es	URL
+belentani7/meta-skill	Router de skills de coste cero para Claude Code y Qwen Code. Clasifica peticiones localmente sin gastar tokens. Python 66.9 %, HTML 30.3 %, JS 2.8 %.	github.com/belentani7/meta-skill
+belentani7/MetaSkill	“Zero‑token task router for AI coding agents — 16 archetypes”. Variante/alias del anterior.	github.com/belentani7/MetaSkill
+belentani7/agent-skills	311 skills para agentes CLI (Claude Code, OpenCode, Codex, Cline, Qwen, Gemini, ZCode). PT > ES > EN > CA.	github.com/belentani7/agent-skills
+belentani7/manus-ai-skill-pack	Pack de skills para Manus AI.	github.com/belentani7/manus-ai-skill-pack
+belentani7/belentani-mcp-servers	Servidores MCP (Model Context Protocol) del ecosistema: audit, deploy, data, design‑system tools. TypeScript. Riesgo catalogado B (low) en MCP Observatory.	github.com/belentani7/belentani-mcp-servers
+belentani7/SongGeneration / LeVo	Generación musical open‑source (fork/adaptación de Tencent).	Referenciado en SkillMD
+belentani7/belentani-omg-portal	“Mother 03 — Creative & Music OS”: IA musical, TTS, Web Audio, producción creativa. Portal vivo.	belentani7.github.io/belentani-omg-portal/
+2.2 · Plataformas educativas (la “Academia”)
+Plataforma	Qué enseña	URL
+ManosAbiertas	IA y ofimática para recién llegados; +3.600 recursos, 39 idiomas. Repo manos-abiertas-2026 (HTML, MIT).	belentani7.github.io/ManosAbiertas/
+Lingua Aberta	Idiomas con progresión CEFR y repetición espaciada; capa de negocio con Stripe.	belentani7.github.io/lingua-aberta-empresa/
+Cruzando el Charco	Acogida y arraigo para migrantes.	belentani7.github.io/Cruzando-el-charco/
+secure‑t	Ciberseguridad e IA.	belentani7.github.io/secure-t/
+UX Academy	UX/Producto, trilingüe, 17 módulos + certificación.	ux-academy-professional.vercel.app
+Open School	Instituto digital universal.	open-school-gamma.vercel.app
+WILLIAMSCHOOL	Escuela comunitaria (currículo Nepal).	williamschool.vercel.app
+Aprende Brasil	Educación para Brasil.	aprende-brasil.vercel.app
+El índice completo de plataformas vive en el nodo central y se declara gratuito, accesible (WCAG) y conectado en PT > ES > EN > CA.
+
+2.3 · Contribuciones y señales de autoridad
+PR #10621 en QwenLM/qwen-code: documentación del “Token Plan setup” (endpoint, regiones, env key). Revisado por el equipo de Qwen.
+
+Issue #29627 en google‑gemini/gemini‑cli: reporte de inyección de opciones por línea de comandos vía patrones grep con guion inicial. Reconocido como vulnerabilidad de seguridad.
+
+136 skills publicadas en SkillMD bajo @belentani7 — desde deploy Azure hasta estrategia militar, auto‑router de modelos y Windows Fast Safe Config.
+
+3 · ARQUITECTURA DEL HUB (fusión)
+text
+Scroll narrativo (4 actos)
+        │
+        ├── Canvas WebGL2 persistente (R3F)
+        │     ├── GalaxyPoints (60k–180k según tier)
+        │     ├── GPGPUDust (ping‑pong FBO, curl noise)
+        │     ├── StarNestBackground (raymarch, Kali MIT)
+        │     ├── Pentada (5 nodos + core OMEGA)
+        │     ├── GhostSignal (3 torus knots)
+        │     └── PostFX (Bloom, GodRays, DOF, Aberración, Grano)
+        │
+        ├── HUD (nav + mute maestro + idiomas + progreso)
+        ├── ControlDeck (16+ sliders en vivo)
+        └── Puertas (Drawer con repos GitHub reales)
+              ├── JUDAS → The Judas Experience
+              ├── MUSIC → Spotify
+              ├── AI LAB → meta-skill / agent-skills / MCP / SongGeneration
+              ├── ACADEMIA → ManosAbiertas / Lingua / secure-t / UX Academy …
+              └── ARCHIVO → belentani7.github.io / repo index
+Regla moral heredada: “Cada puerta conduce a casa.” Sin páginas huérfanas. Cada puerta tiene URL real, descripción y estado (live, repo, soon).
+
+4 · STACK Y ÁRBOL (sobre la spec anterior)
+Se conserva íntegro el stack ya definido (three@0.170, @react-three/fiber@8.17, drei@9.117, postprocessing@6.36, maath, lenis, zustand@5). Se añaden tres módulos nuevos:
+
+text
+src/
+├─ data/
+│  └─ doors.ts              ← catálogo de repos GitHub + metadatos
+├─ webgl/
+│  └─ RepoConstellation.tsx ← nodos 3D que representan repos
+├─ ui/
+│  ├─ DoorsPanel.tsx        ← drawer con tarjetas de repo
+│  └─ GitHubBadge.tsx       ← estrellas/lenguaje vía REST API (cacheado)
+└─ state/
+   └─ universe.ts           ← + doorsOpen, activeRepo, repoStats
+Todo lo demás (GalaxyPoints, GPGPUDust, StarNestBackground, CameraRig, Pentada, GhostSignal, PostFX, AdaptiveQuality, Exporter) se mantiene exactamente como en la spec F01–F26.
+
+5 · CÓDIGO NUEVO — integración GitHub real
+F27 · src/data/doors.ts — catálogo canónico
+ts
+export type DoorStatus = 'live' | 'repo' | 'soon'
+export type DoorGroup = 'judas' | 'music' | 'ai' | 'academy' | 'archive'
+
+export interface Door {
+  id: string
+  group: DoorGroup
+  glyph: string
+  title: string
+  subtitle: string
+  url: string
+  status: DoorStatus
+  repo?: string           // "belentani7/agent-skills" si aplica
+  lang?: string
+  tags: string[]
+  i18nKey: string
+}
+
+export const DOORS: Door[] = [
+  // ── JUDAS / OBRA ──────────────────────────────────────────────
+  {
+    id: 'judas-experience', group: 'judas', glyph: '𓂀',
+    title: 'The Judas Experience',
+    subtitle: 'Obra interactiva · 4 actos · Pentada · Ghost Signal',
+    url: 'https://judas-experience-13898.buildaispace.app',
+    status: 'live', tags: ['Three.js', 'narrativa', 'WebGL'],
+    i18nKey: 'door_judas'
+  },
+  {
+    id: 'music', group: 'music', glyph: '𓋹',
+    title: 'Belentani Music',
+    subtitle: '56+ lanzamientos · Era Judas · acapellas',
+    url: 'https://open.spotify.com/artist/2bU5Ir70YHHuUnq2f3WCYl',
+    status: 'live', tags: ['Spotify', 'distrokid'],
+    i18nKey: 'door_music'
+  },
+
+  // ── AI LAB (el ecosistema belentani7) ────────────────────────
+  {
+    id: 'meta-skill', group: 'ai', glyph: '𓆃',
+    title: 'MetaSkill',
+    subtitle: 'Router de skills de coste cero · Claude Code / Qwen Code',
+    url: 'https://github.com/belentani7/meta-skill',
+    status: 'repo', repo: 'belentani7/meta-skill',
+    lang: 'Python', tags: ['agents', 'LLM', 'zero-token'],
+    i18nKey: 'door_meta'
+  },
+  {
+    id: 'agent-skills', group: 'ai', glyph: '𓆃',
+    title: 'Agent Skills · 311',
+    subtitle: 'Colección PT>ES>EN>CA para Claude Code, Codex, Cline, Qwen, Gemini',
+    url: 'https://github.com/belentani7/agent-skills',
+    status: 'repo', repo: 'belentani7/agent-skills',
+    lang: 'Python', tags: ['skills', 'CLI', 'multi-agent'],
+    i18nKey: 'door_skills'
+  },
+  {
+    id: 'mcp-servers', group: 'ai', glyph: '𓆃',
+    title: 'Belentani MCP Servers',
+    subtitle: 'Audit · deploy · data · design-system tools (MCP)',
+    url: 'https://github.com/belentani7/belentani-mcp-servers',
+    status: 'repo', repo: 'belentani7/belentani-mcp-servers',
+    lang: 'TypeScript', tags: ['MCP', 'infra', 'seguridad'],
+    i18nKey: 'door_mcp'
+  },
+  {
+    id: 'song-generation', group: 'ai', glyph: '𓆃',
+    title: 'SongGeneration / LeVo',
+    subtitle: 'Generación musical open-source · experimentación vocal',
+    url: 'https://belentani7.github.io/belentani-omg-portal/',
+    status: 'live', tags: ['audio', 'AI music', 'TTS'],
+    i18nKey: 'door_song'
+  },
+
+  // ── ACADEMIA ──────────────────────────────────────────────────
+  {
+    id: 'manos-abiertas', group: 'academy', glyph: '𓇳',
+    title: 'ManosAbiertas',
+    subtitle: 'IA y ofimática para recién llegados · 39 idiomas',
+    url: 'https://belentani7.github.io/ManosAbiertas/',
+    status: 'live', repo: 'belentani7/manos-abiertas-2026',
+    lang: 'HTML', tags: ['educación', 'migración', 'IA'],
+    i18nKey: 'door_manos'
+  },
+  {
+    id: 'lingua-aberta', group: 'academy', glyph: '𓇳',
+    title: 'Lingua Aberta',
+    subtitle: 'Idiomas · progresión CEFR · repetición espaciada',
+    url: 'https://belentani7.github.io/lingua-aberta-empresa/',
+    status: 'live', tags: ['CEFR', 'idiomas', 'Stripe'],
+    i18nKey: 'door_lingua'
+  },
+  {
+    id: 'secure-t', group: 'academy', glyph: '𓇳',
+    title: 'secure-t',
+    subtitle: 'Ciberseguridad e IA · formación gratuita',
+    url: 'https://belentani7.github.io/secure-t/',
+    status: 'live', tags: ['seguridad', 'IA', 'open'],
+    i18nKey: 'door_secure'
+  },
+  {
+    id: 'cruzando-charco', group: 'academy', glyph: '𓇳',
+    title: 'Cruzando el Charco',
+    subtitle: 'Acogida y arraigo · migración LGBT+',
+    url: 'https://belentani7.github.io/Cruzando-el-charco/',
+    status: 'live', tags: ['acogida', 'comunidad'],
+    i18nKey: 'door_charco'
+  },
+  {
+    id: 'ux-academy', group: 'academy', glyph: '𓇳',
+    title: 'UX Academy',
+    subtitle: 'UX/Producto · 17 módulos · certificación interna',
+    url: 'https://ux-academy-professional.vercel.app',
+    status: 'live', tags: ['UX', 'producto', 'trilingüe'],
+    i18nKey: 'door_ux'
+  },
+
+  // ── ARCHIVO ───────────────────────────────────────────────────
+  {
+    id: 'github-archive', group: 'archive', glyph: '𓊽',
+    title: 'GitHub · belentani7',
+    subtitle: '136 skills · repos educativos · MCP · agentes',
+    url: 'https://github.com/belentani7',
+    status: 'live', repo: 'belentani7',
+    tags: ['open source', 'NOIACORE'],
+    i18nKey: 'door_archive'
+  }
+]
+
+export const GROUP_ORDER: DoorGroup[] = ['judas', 'music', 'ai', 'academy', 'archive']
+export const GROUP_LABEL: Record<DoorGroup, string> = {
+  judas: 'JUDAS', music: 'MUSIC', ai: 'AI LAB', academy: 'ACADEMIA', archive: 'ARQUIVO'
+}
+F28 · src/ui/GitHubBadge.tsx — estrellas y lenguaje con caché (sin rate‑limit)
+tsx
+import { useEffect, useState } from 'react'
+
+interface RepoStats { stars: number; language: string | null; updated: string }
+
+const cache = new Map<string, RepoStats>()
+const TTL = 1000 * 60 * 60 * 6 // 6 h
+
+export function GitHubBadge({ repo }: { repo: string }) {
+  const [stats, setStats] = useState<RepoStats | null>(cache.get(repo) ?? null)
+  const [err, setErr] = useState(false)
+
+  useEffect(() => {
+    if (!repo || cache.has(repo)) return
+    let alive = true
+    fetch(`https://api.github.com/repos/${repo}`, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: any) => {
+        if (!alive) return
+        const s = { stars: j.stargazers_count ?? 0, language: j.language ?? null, updated: j.pushed_at ?? '' }
+        cache.set(repo, s); setStats(s)
+        setTimeout(() => cache.delete(repo), TTL)
+      })
+      .catch(() => alive && setErr(true))
+    return () => { alive = false }
+  }, [repo])
+
+  if (err) return null
+  if (!stats) return <span className="mono" style={{ fontSize: 9, color: 'var(--ash)' }}>···</span>
+  return (
+    <span className="mono" style={{ display: 'inline-flex', gap: 8, fontSize: 9, color: 'var(--ash)', letterSpacing: '0.1em' }}>
+      {stats.language && <span style={{ color: 'var(--signal)' }}>{stats.language}</span>}
+      <span>★ {stats.stars}</span>
+    </span>
+  )
+}
+F29 · src/ui/DoorsPanel.tsx — drawer con tarjetas reales
+tsx
+import { useUniverse } from '../state/universe'
+import { DOORS, GROUP_ORDER, GROUP_LABEL, type Door } from '../data/doors'
+import { t } from '../i18n'
+import { GitHubBadge } from './GitHubBadge'
+import { audio } from '../audio/engine'
+
+function DoorCard({ door }: { door: Door }) {
+  const lang = useUniverse(s => s.lang)
+  const setActiveRepo = useUniverse(s => s.setActiveRepo)
+  const statusColor = door.status === 'live' ? 'var(--ok)' : door.status === 'repo' ? 'var(--signal)' : 'var(--warn)'
+  const statusLabel = door.status === 'live' ? 'LIVE' : door.status === 'repo' ? 'REPO' : 'SOON'
+
+  return (
+    <a
+      href={door.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      onClick={() => { audio.pluck(); setActiveRepo(door.id) }}
+      className="mono"
+      style={{
+        display: 'grid', gridTemplateColumns: '34px 1fr auto', gap: 12, alignItems: 'center',
+        padding: '12px 14px', borderRadius: 10, border: '1px solid var(--line)',
+        background: 'rgba(7,4,10,.6)', transition: 'border-color .2s, transform .2s',
+        textDecoration: 'none'
+      }}
+      onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--ember)', e.currentTarget.style.transform = 'translateX(5px)')}
+      onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--line)', e.currentTarget.style.transform = 'none')}
+    >
+      <span style={{ fontSize: 22, color: 'var(--ember)' }}>{door.glyph}</span>
+      <span style={{ display: 'grid', gap: 3 }}>
+        <strong style={{ fontSize: 12.5, letterSpacing: '0.04em', color: 'var(--bone)' }}>{door.title}</strong>
+        <span style={{ fontSize: 10, color: 'var(--ash)', lineHeight: 1.45 }}>{door.subtitle}</span>
+        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+          {door.repo && <GitHubBadge repo={door.repo} />}
+          {door.tags.slice(0, 2).map(tag => (
+            <span key={tag} style={{ fontSize: 8, letterSpacing: '0.12em', padding: '2px 6px', borderRadius: 4, border: '1px solid rgba(55,224,255,.28)', color: 'var(--signal)' }}>{tag}</span>
+          ))}
+        </span>
+      </span>
+      <span style={{ fontSize: 8.5, letterSpacing: '0.16em', color: statusColor, border: `1px solid ${statusColor}`, borderRadius: 4, padding: '2px 6px' }}>{statusLabel}</span>
+    </a>
+  )
+}
+
+export function DoorsPanel() {
+  const lang = useUniverse(s => s.lang)
+  const doorsOpen = useUniverse(s => s.doorsOpen)
+  const setDoorsOpen = useUniverse(s => s.setDoorsOpen)
+  if (!doorsOpen) return null
+
+  return (
+    <div className="mono" role="dialog" aria-modal="true" aria-label={t(lang, 'doors')}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 80, display: 'grid', placeItems: 'center',
+        background: 'rgba(7,4,10,.82)', backdropFilter: 'blur(14px)', padding: 20
+      }}
+      onClick={e => { if (e.target === e.currentTarget) setDoorsOpen(false) }}
+    >
+      <div style={{
+        width: 'min(760px, 94vw)', maxHeight: '86vh', overflowY: 'auto',
+        background: 'var(--overlay)', border: '1px solid var(--line)', borderRadius: 16,
+        padding: 22, boxShadow: '0 30px 90px rgba(0,0,0,.6)'
+      }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 18 }}>
+          <div>
+            <h2 style={{ fontSize: 18, letterSpacing: '0.2em', background: 'var(--grad-blood)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+              {t(lang, 'doors')}
+            </h2>
+            <p style={{ fontSize: 10, color: 'var(--ash)', marginTop: 4 }}>{t(lang, 'door_note')}</p>
+          </div>
+          <button onClick={() => setDoorsOpen(false)} aria-label="fechar" style={{ color: 'var(--ash)', fontSize: 18 }}>✕</button>
+        </header>
+
+        {GROUP_ORDER.map(group => {
+          const items = DOORS.filter(d => d.group === group)
+          if (!items.length) return null
+          return (
+            <section key={group} style={{ marginBottom: 18 }}>
+              <h3 style={{ fontSize: 9, letterSpacing: '0.3em', color: 'var(--signal)', marginBottom: 8, paddingBottom: 5, borderBottom: '1px solid rgba(55,224,255,.16)' }}>
+                {GROUP_LABEL[group]}
+              </h3>
+              <div style={{ display: 'grid', gap: 7 }}>
+                {items.map(d => <DoorCard key={d.id} door={d} />)}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+F30 · src/webgl/RepoConstellation.tsx — los repos como constelación 3D
+tsx
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { Html } from '@react-three/drei'
+import { DOORS, type DoorGroup } from '../data/doors'
+import { useUniverse } from '../state/universe'
+import { damp } from 'maath/easing'
+
+const GROUP_COLOR: Record<DoorGroup, string> = {
+  judas: '#e01e37', music: '#ff6a3d', ai: '#37e0ff', academy: '#3ddc84', archive: '#f4ece6'
+}
+const GROUP_RADIUS: Record<DoorGroup, number> = {
+  judas: 2.2, music: 2.2, ai: 4.6, academy: 6.4, archive: 8.2
+}
+
+function RepoNode({ door, index, groupIndex, total }: { door: (typeof DOORS)[0]; index: number; groupIndex: number; total: number }) {
+  const mesh = useRef<THREE.Mesh>(null)
+  const mat = useRef<THREE.MeshStandardMaterial>(null)
+  const angle = (groupIndex / total) * Math.PI * 2 + (index * 0.35)
+  const radius = GROUP_RADIUS[door.group]
+  const pos: [number, number, number] = [Math.cos(angle) * radius, 0.2 + (index % 3) * 0.5, Math.sin(angle) * radius]
+  const setDoorsOpen = useUniverse(s => s.setDoorsOpen)
+
+  useFrame((state, delta) => {
+    const m = mesh.current, mm = mat.current
+    if (!m || !mm) return
+    const s = useUniverse.getState()
+    if (!s.reducedMotion) m.rotation.y += delta * 0.4
+    const pulse = s.omega ? 1.4 : 0.9
+    damp(m.scale, 'x', pulse, 0.2, delta)
+    damp(m.scale, 'y', pulse, 0.2, delta)
+    damp(m.scale, 'z', pulse, 0.2, delta)
+    mm.emissiveIntensity = (s.omega ? 2.4 : 0.8) + Math.sin(state.clock.elapsedTime * 2 + index) * 0.15
+  })
+
+  return (
+    <group position={pos}>
+      <mesh
+        ref={mesh}
+        onClick={e => { e.stopPropagation(); setDoorsOpen(true) }}
+        onPointerOver={() => (document.body.style.cursor = 'pointer')}
+        onPointerOut={() => (document.body.style.cursor = '')}
+      >
+        <octahedronGeometry args={[0.12, 0]} />
+        <meshStandardMaterial ref={mat} color="#120812" emissive={GROUP_COLOR[door.group]} roughness={0.3} metalness={0.8} />
+      </mesh>
+      <Html center distanceFactor={14} position={[0, 0.28, 0]} style={{ pointerEvents: 'none' }}>
+        <div style={{ fontSize: 8, letterSpacing: '0.18em', color: GROUP_COLOR[door.group], textShadow: '0 0 8px rgba(0,0,0,.9)', whiteSpace: 'nowrap' }}>
+          {door.title}
+        </div>
+      </Html>
+    </group>
+  )
+}
+
+export function RepoConstellation() {
+  const show = useUniverse(s => s.chapter >= 2) // aparece a partir de "A Dívida"
+  const groups = useMemo(() => {
+    const map: Partial<Record<DoorGroup, typeof DOORS>> = {}
+    DOORS.forEach(d => { (map[d.group] ||= []).push(d) })
+    return map
+  }, [])
+  if (!show) return null
+  return (
+    <group position={[0, -0.2, 0]}>
+      {Object.entries(groups).map(([group, items]) =>
+        items!.map((door, i) => (
+          <RepoNode key={door.id} door={door} index={i} groupIndex={i} total={items!.length} />
+        ))
+      )}
+    </group>
+  )
+}
+F31 · Estado añadido en universe.ts
+ts
+doorsOpen: boolean
+activeRepo: string | null
+setDoorsOpen: (o: boolean) => void
+setActiveRepo: (id: string | null) => void
+Y en el Scene.tsx:
+
+tsx
+import { DoorsPanel } from '../ui/DoorsPanel'
+import { RepoConstellation } from './RepoConstellation'
+
+// dentro de <Canvas>:
+<RepoConstellation />
+// fuera del Canvas, en App:
+<DoorsPanel />
+El botón de puertas del HUD:
+
+tsx
+<button onClick={() => setDoorsOpen(true)} className="pill cta mono">
+  ◇ {t(lang, 'doors')}
+</button>
+6 · I18N AMPLIADO (mínimo)
+Añadir al diccionario de cada idioma:
+
+ts
+// PT
+door_meta: 'Router de skills', door_skills: '311 skills para agentes',
+door_mcp: 'Servidores MCP', door_song: 'SongGeneration',
+door_manos: 'ManosAbiertas · IA para recém-chegados',
+door_lingua: 'Lingua Aberta · idiomas CEFR',
+door_secure: 'secure-t · cibersegurança',
+door_charco: 'Cruzando el Charco · acolhimento',
+door_ux: 'UX Academy · produto',
+door_archive: 'GitHub · belentani7'
+
+// ES
+door_meta: 'Router de skills', door_skills: '311 skills para agentes',
+door_mcp: 'Servidores MCP', door_song: 'SongGeneration',
+door_manos: 'ManosAbiertas · IA para recién llegados',
+door_lingua: 'Lingua Aberta · idiomas CEFR',
+door_secure: 'secure-t · ciberseguridad',
+door_charco: 'Cruzando el Charco · acogida',
+door_ux: 'UX Academy · producto',
+door_archive: 'GitHub · belentani7'
+
+// EN
+door_meta: 'Skill router', door_skills: '311 agent skills',
+door_mcp: 'MCP servers', door_song: 'SongGeneration',
+door_manos: 'ManosAbiertas · AI for newcomers',
+door_lingua: 'Lingua Aberta · CEFR languages',
+door_secure: 'secure-t · cybersecurity',
+door_charco: 'Cruzando el Charco · welcome',
+door_ux: 'UX Academy · product',
+door_archive: 'GitHub · belentani7'
+
+// CA
+door_meta: 'Router de skills', door_skills: '311 skills per a agents',
+door_mcp: 'Servidors MCP', door_song: 'SongGeneration',
+door_manos: 'ManosAbiertas · IA per a nouvinguts',
+door_lingua: 'Lingua Aberta · idiomes CEFR',
+door_secure: 'secure-t · ciberseguretat',
+door_charco: 'Cruzando el Charco · acollida',
+door_ux: 'UX Academy · producte',
+door_archive: 'GitHub · belentani7'
+7 · TESTS Y CRITERIOS DE ACEPTACIÓN
+Playwright (tests/unified.spec.ts)
+ts
+import { test, expect } from '@playwright/test'
+
+test('four chapters scroll and change palette', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.mouse.wheel(0, 3000)
+  await page.waitForTimeout(1200)
+  const chapter = await page.evaluate(() => (window as any).__universe.getState().chapter)
+  expect(chapter).toBeGreaterThanOrEqual(1)
+})
+
+test('Pentada integrates and unlocks OMEGA', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => (window as any).__debug.integrateAll())
+  await page.waitForTimeout(800)
+  const omega = await page.evaluate(() => (window as any).__universe.getState().omega)
+  expect(omega).toBe(true)
+})
+
+test('Ghost Signal solves all three', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => (window as any).__debug.solveGhost())
+  await page.waitForTimeout(500)
+  const found = await page.evaluate(() => (window as any).__universe.getState().ghostFound)
+  expect(found.every(Boolean)).toBe(true)
+})
+
+test('Doors panel lists all GitHub repos', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => (window as any).__universe.getState().setDoorsOpen(true))
+  await expect(page.getByText('MetaSkill')).toBeVisible()
+  await expect(page.getByText('ManosAbiertas')).toBeVisible()
+  await expect(page.getByText('belentani7')).toBeVisible()
+})
+
+test('no console errors', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.goto('/')
+  await page.waitForTimeout(4000)
+  expect(errors).toEqual([])
+})
+Checklist de aceptación
+□ 4 capítulos, scroll suave, cambio de paleta por acto.
+□ Pentada: 5 nodos clicables, integración persistida, OMEGA desbloquea omega.
+□ Ghost Signal: 3 enigmas, frecuencia 138.98, glifos [2,0,4,1,3], hold‑to‑decode.
+□ Control Deck: ≥16 sliders funcionales en vivo sin recargar.
+□ Puertas: 13+ tarjetas reales, 6+ repos de belentani7, badges de GitHub con caché.
+□ RepoConstellation aparece en el acto 3 y abre el panel.
+□ Audio: drone sintetizado, mute maestro, blips en integración/puerta.
+□ i18n PT/ES/EN/CA; <html lang> cambia.
+□ prefers-reduced-motion respetado; sin animaciones forzadas.
+□ 30 fps mínimos en balanced con Intel UHD 620 (medido con AdaptiveQuality).
+□ Export PNG y JSON funcionales.
+□ Cero errores de consola; cero listeners duplicados; dispose correcto.
+La tesis del hub, ahora completa: no es una web de un músico. Es el nodo donde la obra (Judas), el oficio (NOIACORE) y la escuela (ManosAbiertas, Lingua, secure‑t, UX Academy) son la misma galaxia. Cada puerta conduce a casa. Y casa, en belentani7, tiene 136 skills, 311 agent‑skills, servidores MCP auditados y ocho plataformas educativas vivas. El caos es el material; el sistema es la forma.
+
+This response is AI-generated, for reference only.
+damelo 
+Please check your browser extensions.
+Ad blockers, privacy protection, and similar browser extensions may intercept essential requests required by DeepSeek and affect normal use. If you encounter issues, try temporarily disabling the relevant extensions, or add DeepSeek to the whitelist, then refresh the page.

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#e01e37" stop-opacity="0.55" />
+      <stop offset="42%" stop-color="#120812" />
+      <stop offset="100%" stop-color="#07040a" />
+    </radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e01e37" />
+      <stop offset="50%" stop-color="#f4ece6" />
+      <stop offset="100%" stop-color="#37e0ff" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g)" />
+  <ellipse cx="600" cy="370" rx="220" ry="70" fill="none" stroke="url(#ring)" stroke-width="2" opacity="0.6" transform="rotate(-14 600 370)" />
+  <ellipse cx="600" cy="370" rx="150" ry="46" fill="none" stroke="#ff6a3d" stroke-width="1.5" opacity="0.55" transform="rotate(18 600 370)" />
+  <g fill="#f4ece6">
+    <circle cx="600" cy="370" r="5" fill="#e01e37" />
+    <circle cx="520" cy="330" r="1.6" />
+    <circle cx="700" cy="420" r="2" />
+    <circle cx="450" cy="430" r="1.4" />
+    <circle cx="780" cy="330" r="1.8" />
+    <circle cx="640" cy="280" r="1.2" />
+    <circle cx="380" cy="310" r="1.1" />
+    <circle cx="830" cy="450" r="1.5" />
+  </g>
+  <text x="600" y="615" text-anchor="middle" font-family="monospace" font-size="42" letter-spacing="14" fill="#f4ece6">BELENTANI</text>
+  <text x="600" y="655" text-anchor="middle" font-family="monospace" font-size="14" letter-spacing="6" fill="#e01e37">UMA GALÁXIA QUE SE PERCORRE</text>
+</svg>

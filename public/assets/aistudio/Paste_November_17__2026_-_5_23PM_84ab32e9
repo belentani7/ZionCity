@@ -1,0 +1,2210 @@
+# COMANDO MAESTRO · `BELENTANI // GALAXIA OMEGA` — construcción WebGL award-grade, React + R3F, GPGPU, raymarching, post-FX cinematográfico
+
+> Pegar íntegro en Claude Code / Codex / Qwen Code como tarea única. Ejecutar hasta aceptación total. No preguntar. No entregar parciales. No usar CDN. Todo offline-first.
+
+---
+
+## 0 · MISIÓN Y CONTRATO DURO
+
+Construye **`belentani-galaxy`**: el hub inmersivo *"Una galaxia que se recorre"* de BELENTANI (belentani.es), nivel **Awwwards SOTD / FWA of the Day**. Canvas WebGL2 persistente a pantalla completa, narrativa por scroll en 4 capítulos (**Genesis → Traición → La deuda → Redención**), **Pentada** integrable (Pedro · Marcos · Santos · Belentani · The Human), **Ghost Signal** (3 enigmas, progreso independiente), núcleo **OMEGA** desbloqueable, **AI Lab / Music / Academia / Archive** como puertas reales, **Control Deck permanente con 16+ parámetros en vivo**, audio sintetizado ligado a eventos visibles con mute maestro arriba, i18n **PT > ES > EN + CA** persistido, export PNG/JSON del estado actual.
+
+**Reglas no negociables:**
+- Hardware objetivo: **Windows 11, Intel UHD 620, sin GPU dedicada**. 30 fps mínimo sostenido en tier `balanced`, 60 fps objetivo en `high`. DPR capado y gobernado. **Prohibido bajar calidad mientras el usuario arrastra la órbita.**
+- **Un solo bucle de render** (el de R3F). Lenis, cámara, simulación, audio-analyser y governor corren dentro de `useFrame`. Cero `requestAnimationFrame` propios, cero `setInterval` de animación.
+- **Offline-first**: npm local, sin fuentes/CDN/remotos. Tipografía system-stack. Sin assets externos.
+- Geometrías y materiales **reutilizados**; sombras **horneadas** (`ContactShadows frames={1}`); sin asignaciones por frame (vectores temporales module-scope); `dispose()` de todo en unmount y en rebuild de simulación.
+- Doctrina cromática **negro/rojo BELENTANI**, 8 hues derivados del sujeto (abajo). Scrollbar dibujada con la paleta del artefacto. `prefers-reduced-motion` → deriva/auto-orbit off, reveals instantáneos, estático legible.
+- Lore: Judas = **arquetipo escénico, ficción simbólica**. Prohibido vocabulario religioso, año de nacimiento, nombres privados fuera de la Pentada pública. Copy real, nunca lorem.
+- Fallback obligatorio: sin WebGL2 → **Starfield2D completo** con los mismos controles; sin JS → póster estático + copy.
+- Cero errores de consola, cero loops/listeners duplicados, resize correcto, export funcional, primary flow completable en desktop y mobile.
+
+---
+
+## 1 · BIBLIOGRAFÍA DE IMPLEMENTACIÓN (referencias canónicas — qué extraer de cada una)
+
+**Galaxia React / patrón hub inmersivo (clase "Astra": canvas fijo + scroll narrativo + HUD + capítulos):**
+- `threejs-journey.com` — Bruno Simon, lección **Animated Galaxy**: generación CPU por ramas/spin/randomness-power, `gl_PointCoord` glow, color inside/outside por radio. Base de nuestro `GalaxyPoints`.
+- `threejs.org/examples/#webgl_gpgpu_birds` y `#webgl_gpgpu_protoplasma` — **GPUComputationRenderer**, ping-pong FBO position/velocity. Base de nuestro `GPGPUDust`.
+- `drei.docs.pmnd.rs` — `shaderMaterial`, `Html`, `ContactShadows`, `Billboard`, `AdaptiveDpr`, `Preload`. Usamos `Html` para labels (offline, sin troika/CDN).
+- `github.com/pmndrs/react-three-fiber` — `useFrame`, `useThree`, `invalidate`, prioridades de frame.
+- `github.com/pmndrs/postprocessing` + `docs.pmnd.rs/react-three-postprocessing` — `EffectComposer`, `Bloom(mipmapBlur)`, `GodRays`, `DepthOfField`, `ChromaticAberration`, `Noise`, `Vignette`, `HueSaturation`, `BrightnessContrast`, `SMAA`, `ToneMapping`.
+- `github.com/pmndrs/maath` — `damp3`, `dampE`, `damp` para cámara y uniforms (damping frame-rate independent).
+- `github.com/darkroomengineering/lenis` — smooth scroll; `lenis.raf()` invocado desde nuestro único bucle; `scrollTo` con offset de nav.
+- `github.com/pmndrs/zustand` — estado único; lecturas transient con `getState()` dentro de `useFrame` (sin re-render por frame).
+
+**Shaders / matemática:**
+- `shadertoy.com/view/XlfGRj` — **Star Nest** (Pablo Roman Andrioli / Kali, **MIT**): raymarch volumétrico de campo estelar plegado. Adaptado como fondo `StarNestBackground` con atribución obligatoria en cabecera.
+- `github.com/ashima/webgl-noise` — simplex 3D (MIT) para curl-noise.
+- `iquilezles.org/articles` — fbm, domain warping, distance functions, smooth-min.
+- `thebookofshaders.com` + `github.com/patriciogonzalezvivo/lygia` — patrones de noise, lighting, color.
+- `tympanus.net/codrops/tag/gpgpu/` y `tympanus.net/codrops/category/tutorials/` — sistemas de partículas GPGPU, FBO ping-pong, fake-3D, texturas de posición.
+- Curl noise: divergencia cero del curl de un potencial simplex → flujo orgánico sin sumideros.
+
+**Código y técnicas de sitios ganadores (Awwwards / FWA / CSSDA) — robar el mecanismo, no el skin:**
+- `lusion.co` — transiciones de cámara por spline + post-FX contenido; grano fino; easing largo.
+- `activetheory.net` — GPGPU masivo, god rays, atmósfera volumétrica, audio reactivo.
+- `immersive-g.com` — scroll narrativo con canvas persistente, parallax de profundidad, reveals escalonados.
+- `unseen.co` — mesh gradients multicapa, aurora drift, tipografía cinética.
+- `basement.studio` — HUD técnico, micro-interacciones magnéticas, estados hover con glow de paleta.
+- `dogstudio.co` / `resn.co` — playful physics, feedback háptico visual, descubrimiento.
+- `14islands.com` — performance progresiva, calidad adaptativa real.
+- `obys.agency` / `locomotive.ca` — scroll suave + reveals de texto por máscara, sticky columns.
+- `darkroom.engineering` — Lenis + Tempus, ritmo de animación.
+- `merci-michel.com` / `aristidebenoist.com` — transiciones de página cinematográficas, cursores custom.
+- `dennissnellenberg.com` / `blog.olivierlarose.com` — magnetic buttons, text reveals por carácter, cursor blend.
+- `awwwards.com/websites/webgl/` — calibración de nivel.
+- Opcional progresivo: `threejs.org/examples/#webgpu_compute_particles` (TSL/WebGPU) **solo como path experimental con fallback WebGL2 obligatorio**; no bloquear el core.
+
+---
+
+## 2 · STACK EXACTO (pinned, npm local)
+
+```json
+{
+  "name": "belentani-galaxy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui"
+  },
+  "dependencies": {
+    "@react-three/drei": "9.117.3",
+    "@react-three/fiber": "8.17.10",
+    "@react-three/postprocessing": "2.16.3",
+    "lenis": "1.1.16",
+    "maath": "0.10.8",
+    "postprocessing": "6.36.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.170.0",
+    "zustand": "5.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@types/three": "0.170.0",
+    "@vitejs/plugin-react": "4.3.3",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}
+```
+
+---
+
+## 3 · ÁRBOL DE ARCHIVOS (patrón Astra-class, todo obligatorio)
+
+```
+belentani-galaxy/
+├─ index.html
+├─ package.json
+├─ tsconfig.json
+├─ vite.config.ts
+├─ playwright.config.ts
+├─ tests/smoke.spec.ts
+├─ public/poster.svg
+└─ src/
+   ├─ main.tsx
+   ├─ App.tsx
+   ├─ styles/tokens.css
+   ├─ state/universe.ts
+   ├─ i18n/index.ts
+   ├─ audio/engine.ts
+   ├─ webgl/
+   │  ├─ Scene.tsx
+   │  ├─ GalaxyPoints.tsx
+   │  ├─ GPGPUDust.tsx
+   │  ├─ StarNestBackground.tsx
+   │  ├─ CameraRig.tsx
+   │  ├─ Pentada.tsx
+   │  ├─ GhostSignal.tsx
+   │  ├─ PostFX.tsx
+   │  ├─ AdaptiveQuality.tsx
+   │  ├─ Exporter.tsx
+   │  ├─ DebugBridge.tsx
+   │  └─ shaders/
+   │     ├─ noise.glsl.ts
+   │     ├─ galaxy.vert.ts
+   │     ├─ galaxy.frag.ts
+   │     ├─ sim.position.frag.ts
+   │     ├─ sim.velocity.frag.ts
+   │     ├─ dust.vert.ts
+   │     ├─ dust.frag.ts
+   │     └─ starNest.frag.ts
+   ├─ ui/
+   │  ├─ HUD.tsx
+   │  ├─ ControlDeck.tsx
+   │  ├─ Chapters.tsx
+   │  ├─ GhostPanel.tsx
+   │  ├─ Doors.tsx
+   │  └─ Toasts.tsx
+   └─ fallback/Starfield2D.tsx
+```
+
+---
+
+## 4 · CÓDIGO COMPLETO — escribir exactamente estos archivos
+
+### F01 · `index.html`
+```html
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#07040a"/>
+<meta name="description" content="BELENTANI — uma galáxia que se percorre. De la traición, un universo."/>
+<title>BELENTANI · Uma galáxia que se percorre</title>
+<style>
+  html{background:#07040a}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;background:#07040a;color:#f4ece6;font:600 14px/1.4 ui-monospace,monospace;letter-spacing:.35em;z-index:9999;transition:opacity .6s}
+  #boot.done{opacity:0;pointer-events:none}
+  noscript .poster{position:fixed;inset:0;background:url('/poster.svg') center/cover}
+</style>
+</head>
+<body>
+<div id="boot">BELENTANI · CARREGANDO FREQUÊNCIA</div>
+<noscript><div class="poster"></div><p style="color:#f4ece6;font-family:monospace;padding:2rem">BELENTANI — ativa JavaScript para percorrer a galáxia.</p></noscript>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
+```
+
+### F02 · `tsconfig.json`
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "strict": true, "skipLibCheck": true,
+    "resolveJsonModule": true, "isolatedModules": true, "noEmit": true,
+    "allowImportingTsExtensions": true, "types": ["vite/client"]
+  },
+  "include": ["src", "tests", "vite.config.ts", "playwright.config.ts"]
+}
+```
+
+### F03 · `vite.config.ts`
+```ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+export default defineConfig({
+  plugins: [react()],
+  build: { target: 'es2022', chunkSizeWarningLimit: 1600,
+    rollupOptions: { output: { manualChunks: { three: ['three'], r3f: ['@react-three/fiber','@react-three/drei'], fx: ['postprocessing','@react-three/postprocessing'] } } } },
+  server: { port: 5173 }
+})
+```
+
+### F04 · `src/styles/tokens.css` — paleta del sujeto, scrollbar propia, grano, aurora
+```css
+:root{
+  /* 8 hues derivados del sujeto: vacío, sangre, brasa, hueso, señal, éxito, alerta, información */
+  --void:#07040a;          /* fondo dominante: negro violáceo profundo */
+  --abyss:#120812;         /* superficie */
+  --blood:#e01e37;         /* acento full-chroma: rojo Judas */
+  --ember:#ff6a3d;         /* acento cálido: brasa */
+  --bone:#f4ece6;          /* neutro cálido: texto */
+  --signal:#37e0ff;        /* acento frío: señal cyan (Ghost/OMEGA) */
+  --ok:#3ddc84;            /* semántico éxito */
+  --warn:#ffb020;          /* semántico alerta */
+  --danger:#ff2e4d;        /* semántico peligro */
+  --info:#7aa2ff;          /* semántico información */
+  --ash:#8b7f86;           /* neutro frío: secundario */
+  --overlay:rgba(18,8,18,.82);
+  --scrim:rgba(7,4,10,.62);
+  --line:rgba(224,30,55,.28);
+  --nav-h:64px;
+  --grad-hero:radial-gradient(120% 90% at 18% 8%,rgba(224,30,55,.20),transparent 55%),
+              radial-gradient(90% 80% at 85% 20%,rgba(55,224,255,.10),transparent 60%),
+              radial-gradient(140% 120% at 50% 110%,rgba(255,106,61,.14),transparent 55%),
+              linear-gradient(180deg,#07040a 0%,#120812 55%,#07040a 100%);
+  --grad-blood:linear-gradient(100deg,#e01e37,#ff6a3d 55%,#ffb020);
+  --grad-signal:linear-gradient(100deg,#37e0ff,#7aa2ff 60%,#e01e37);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{
+  background:var(--void);color:var(--bone);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--blood);color:var(--void)}
+/* scrollbar del artefacto */
+*{scrollbar-width:thin;scrollbar-color:var(--blood) var(--abyss)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:var(--abyss);border-left:1px solid var(--line)}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--blood),var(--ember));border:2px solid var(--abyss);border-radius:6px}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--ember),var(--warn))}
+.mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace}
+.grain::after{
+  content:"";position:fixed;inset:-50%;pointer-events:none;z-index:60;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.2s steps(6) infinite;
+}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-4%)}75%{transform:translate(-3%,-2%)}100%{transform:translate(2%,4%)}}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--grad-hero);filter:saturate(1.15)}
+.aurora::before{content:"";position:absolute;inset:-20%;background:
+  radial-gradient(40% 35% at 30% 40%,rgba(224,30,55,.16),transparent 70%),
+  radial-gradient(35% 30% at 70% 60%,rgba(55,224,255,.10),transparent 70%);
+  animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-3%,-2%,0) rotate(-2deg)}to{transform:translate3d(3%,2%,0) rotate(2deg)}}
+canvas{display:block;touch-action:pan-y}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){
+  .grain::after,.aurora::before{animation:none}
+  *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+```
+
+### F05 · `src/state/universe.ts` — estado único, tiers, persistencia
+```ts
+import { create } from 'zustand'
+
+export type Lang = 'pt' | 'es' | 'en' | 'ca'
+export type Quality = 'auto' | 'ultra' | 'high' | 'balanced' | 'low'
+export type Tier = 'ultra' | 'high' | 'balanced' | 'low'
+export type PaletteId = 'judas' | 'genesis' | 'divida' | 'redemption' | 'omega'
+
+export const TIERS: Record<Tier, { dpr: number; galaxy: number; sim: number; godRays: boolean; dof: boolean; samples: number }> = {
+  ultra:    { dpr: 1.75, galaxy: 180000, sim: 256, godRays: true,  dof: true,  samples: 60 },
+  high:     { dpr: 1.5,  galaxy: 110000, sim: 192, godRays: true,  dof: true,  samples: 30 },
+  balanced: { dpr: 1.25, galaxy: 60000,  sim: 128, godRays: false, dof: false, samples: 20 },
+  low:      { dpr: 1.0,  galaxy: 24000,  sim: 96,  godRays: false, dof: false, samples: 12 }
+}
+export const TIER_ORDER: Tier[] = ['low', 'balanced', 'high', 'ultra']
+
+export const PALETTES: Record<PaletteId, { inside: string; outside: string; dust: string; ray: string; hue: number; label: string }> = {
+  judas:      { inside: '#ffb020', outside: '#e01e37', dust: '#ff6a3d', ray: '#e01e37', hue: 0.00, label: 'JUDAS' },
+  genesis:    { inside: '#f4ece6', outside: '#7aa2ff', dust: '#37e0ff', ray: '#7aa2ff', hue: 0.55, label: 'GENESIS' },
+  divida:     { inside: '#ff6a3d', outside: '#8b1e37', dust: '#e01e37', ray: '#ff6a3d', hue: 0.06, label: 'A DÍVIDA' },
+  redemption: { inside: '#3ddc84', outside: '#37e0ff', dust: '#f4ece6', ray: '#3ddc84', hue: 0.42, label: 'REDENÇÃO' },
+  omega:      { inside: '#f4ece6', outside: '#37e0ff', dust: '#e01e37', ray: '#37e0ff', hue: 0.50, label: 'OMEGA' }
+}
+
+export interface GalaxyParams { count: number; branches: number; spin: number; radius: number; randomness: number; power: number; size: number; twinkle: number }
+export interface SimParams { curl: number; scale: number; speed: number; damping: number; pull: number; flatten: number; size: number }
+export interface FXParams { bloom: number; godRays: number; dof: number; aberration: number; grain: number; vignette: number; saturation: number; contrast: number }
+export interface CamParams { drift: number; fov: number; distance: number; autoOrbit: boolean }
+
+export const DEFAULT_GALAXY: GalaxyParams = { count: 110000, branches: 5, spin: 1.15, radius: 9, randomness: 0.42, power: 3.1, size: 26, twinkle: 0.6 }
+export const DEFAULT_SIM: SimParams = { curl: 1.15, scale: 0.16, speed: 1.0, damping: 0.965, pull: 0.55, flatten: 0.9, size: 14 }
+export const DEFAULT_FX: FXParams = { bloom: 1.15, godRays: 0.9, dof: 2.4, aberration: 0.0016, grain: 0.16, vignette: 0.62, saturation: 0.12, contrast: 0.08 }
+export const DEFAULT_CAM: CamParams = { drift: 0.35, fov: 52, distance: 13, autoOrbit: true }
+
+const LS_KEY = 'belentani.universe.v1'
+function loadPersist(): Partial<{ lang: Lang; palette: PaletteId; quality: Quality }> {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') } catch { return {} }
+}
+const persisted = loadPersist()
+export const CHAPTER_PALETTES: PaletteId[] = ['genesis', 'judas', 'divida', 'redemption']
+
+interface UniverseState {
+  lang: Lang; palette: PaletteId; quality: Quality; tier: Tier
+  chapter: number; progress: number; isDragging: boolean
+  galaxy: GalaxyParams; sim: SimParams; fx: FXParams; cam: CamParams
+  grid: boolean; ghosted: boolean
+  pentada: boolean[]; omega: boolean
+  ghostFound: boolean[]; ghostOpen: boolean
+  audioEnabled: boolean; audioStarted: boolean
+  reducedMotion: boolean; webgl: boolean
+  toasts: { id: number; text: string; tone: 'ok' | 'info' | 'warn' }[]
+  setLang: (l: Lang) => void
+  setPalette: (p: PaletteId) => void
+  setQuality: (q: Quality) => void
+  setTier: (t: Tier) => void
+  setChapter: (c: number) => void
+  setProgress: (p: number) => void
+  setDragging: (d: boolean) => void
+  setGalaxy: (p: Partial<GalaxyParams>) => void
+  setSim: (p: Partial<SimParams>) => void
+  setFx: (p: Partial<FXParams>) => void
+  setCam: (p: Partial<CamParams>) => void
+  toggleGrid: () => void; toggleGhosted: () => void
+  integrate: (i: number) => void
+  foundGhost: (i: number) => void
+  setGhostOpen: (o: boolean) => void
+  setAudio: (enabled: boolean, started?: boolean) => void
+  setReducedMotion: (r: boolean) => void
+  setWebgl: (w: boolean) => void
+  toast: (text: string, tone?: 'ok' | 'info' | 'warn') => void
+  dismissToast: (id: number) => void
+  reset: () => void; randomize: () => void
+}
+let toastId = 0
+const persist = (s: UniverseState) => {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ lang: s.lang, palette: s.palette, quality: s.quality })) } catch {}
+}
+export const useUniverse = create<UniverseState>((set, get) => ({
+  lang: persisted.lang || 'pt',
+  palette: persisted.palette || 'judas',
+  quality: persisted.quality || 'auto',
+  tier: 'balanced',
+  chapter: 0, progress: 0, isDragging: false,
+  galaxy: { ...DEFAULT_GALAXY }, sim: { ...DEFAULT_SIM }, fx: { ...DEFAULT_FX }, cam: { ...DEFAULT_CAM },
+  grid: false, ghosted: false,
+  pentada: [false, false, false, false, false], omega: false,
+  ghostFound: [false, false, false], ghostOpen: false,
+  audioEnabled: true, audioStarted: false,
+  reducedMotion: false, webgl: true,
+  toasts: [],
+  setLang: (lang) => { set({ lang }); persist(get()); document.documentElement.lang = lang },
+  setPalette: (palette) => { set({ palette }); persist(get()) },
+  setQuality: (quality) => { set({ quality }); persist(get()); if (quality !== 'auto') set({ tier: quality }) },
+  setTier: (tier) => set({ tier }),
+  setChapter: (chapter) => {
+    const s = get()
+    if (chapter !== s.chapter) {
+      const pal = s.omega ? 'omega' : CHAPTER_PALETTES[chapter]
+      set({ chapter, palette: pal }); persist(get())
+    }
+  },
+  setProgress: (progress) => set({ progress }),
+  setDragging: (isDragging) => set({ isDragging }),
+  setGalaxy: (p) => set({ galaxy: { ...get().galaxy, ...p } }),
+  setSim: (p) => set({ sim: { ...get().sim, ...p } }),
+  setFx: (p) => set({ fx: { ...get().fx, ...p } }),
+  setCam: (p) => set({ cam: { ...get().cam, ...p } }),
+  toggleGrid: () => set({ grid: !get().grid }),
+  toggleGhosted: () => set({ ghosted: !get().ghosted }),
+  integrate: (i) => {
+    const pentada = [...get().pentada]; pentada[i] = true
+    const omega = pentada.every(Boolean)
+    set({ pentada, omega, palette: omega ? 'omega' : get().palette })
+    if (omega) get().toast('OMEGA CORE · integração completa', 'ok')
+  },
+  foundGhost: (i) => {
+    const ghostFound = [...get().ghostFound]; ghostFound[i] = true
+    const all = ghostFound.every(Boolean)
+    set({ ghostFound, palette: all ? 'omega' : get().palette, omega: all || get().omega })
+    get().toast(all ? 'GHOST SIGNAL · transmissão decodificada · OMEGA' : `GHOST SIGNAL · fragmento ${i + 1}/3`, all ? 'ok' : 'info')
+  },
+  setGhostOpen: (ghostOpen) => set({ ghostOpen }),
+  setAudio: (audioEnabled, started) => set({ audioEnabled, audioStarted: started ?? get().audioStarted }),
+  setReducedMotion: (reducedMotion) => set({ reducedMotion }),
+  setWebgl: (webgl) => set({ webgl }),
+  toast: (text, tone = 'info') => {
+    const id = ++toastId
+    set({ toasts: [...get().toasts, { id, text, tone }] })
+    setTimeout(() => get().dismissToast(id), 4200)
+  },
+  dismissToast: (id) => set({ toasts: get().toasts.filter(t => t.id !== id) }),
+  reset: () => set({ galaxy: { ...DEFAULT_GALAXY }, sim: { ...DEFAULT_SIM }, fx: { ...DEFAULT_FX }, cam: { ...DEFAULT_CAM }, palette: CHAPTER_PALETTES[get().chapter], grid: false, ghosted: false }),
+  randomize: () => {
+    const r = (a: number, b: number) => a + Math.random() * (b - a)
+    const keys = Object.keys(PALETTES) as PaletteId[]
+    set({
+      galaxy: { count: get().galaxy.count, branches: Math.round(r(2, 9)), spin: r(-2.4, 2.4), radius: r(5, 13), randomness: r(0.1, 0.9), power: r(2, 4.5), size: r(14, 40), twinkle: r(0.2, 1) },
+      sim: { ...get().sim, curl: r(0.4, 2.6), scale: r(0.06, 0.4), speed: r(0.4, 2) },
+      fx: { ...get().fx, bloom: r(0.5, 2.2), aberration: r(0, 0.004), grain: r(0.05, 0.35), saturation: r(-0.2, 0.4) },
+      palette: keys[Math.floor(Math.random() * keys.length)]
+    })
+    get().toast('UNIVERSO · parâmetros randomizados', 'warn')
+  }
+}))
+export const effectiveGalaxyCount = (s: UniverseState) => Math.min(s.galaxy.count, TIERS[s.tier].galaxy)
+```
+
+### F06 · `src/i18n/index.ts` — diccionarios completos PT/ES/EN/CA
+```ts
+import type { Lang } from '../state/universe'
+export const LANGS: Lang[] = ['pt', 'es', 'en', 'ca']
+type Dict = Record<string, string>
+const pt: Dict = {
+  brand: 'BELENTANI', tagline: 'uma galáxia que se percorre',
+  nav_genesis: 'Génese', nav_traicion: 'Traição', nav_divida: 'A Dívida', nav_redencion: 'Redenção',
+  sound_on: 'SOM · ON', sound_off: 'SOM · OFF', sound_start: 'SOM · tocar para iniciar',
+  hint: 'arrastar = orbitar · shift+roda = zoom · roda = percorrer',
+  deck: 'CONTROL DECK', particles: 'Partículas', branches: 'Ramos', spin: 'Spin', radius: 'Raio',
+  chaos: 'Caos', size: 'Tamanho', twinkle: 'Cintilação', curl: 'Curl', simspeed: 'Velocidade',
+  bloom: 'Bloom', godrays: 'God rays', dof: 'Profundidade', aberration: 'Aberração', grain: 'Grão',
+  drift: 'Deriva', palette: 'Paleta', quality: 'Qualidade', grid: 'Grelha', ghosted: 'Fantasma',
+  autoorbit: 'Auto-órbita', reset: 'Reset', random: 'Aleatório', export_png: 'Export PNG', export_json: 'Export JSON',
+  pentada: 'PENTADA', pentada_hint: 'integra os cinco fragmentos', ghost: 'GHOST SIGNAL',
+  ghost_hint: 'três enigmas · uma transmissão enterrada', ghost_open: 'Interceptar sinal',
+  ghost_freq: 'Frequência oculta', ghost_freq_hint: 'sintoniza a frequência que não aparece no mapa',
+  ghost_seq: 'Sequência de glifos', ghost_seq_hint: 'a ordem está escrita na memória dos capítulos',
+  ghost_hold: 'Transmissão enterrada', ghost_hold_hint: 'mantém premido para descodificar',
+  ghost_done: 'SINAL DECODIFICADO', omega: 'OMEGA CORE',
+  ch0_t: 'Génesis', ch0_b: 'Antes do sistema, a voz. Um corpo, uma memória, uma frequência que nenhuma era pode apagar. A galáxia acende-se pela primeira vez.',
+  ch1_t: 'Traição', ch1_b: 'Duas frequências colidem. O caos não é o inimigo: é o material. O que foi quebrado torna-se linguagem, e a linguagem torna-se som.',
+  ch2_t: 'A Dívida', ch2_b: 'Amar nem sempre significa poder sustentar o que se ama. A dívida não se paga: atravessa-se. Cada versão desta era é uma porta diferente.',
+  ch3_t: 'Redenção', ch3_b: 'A integração não é um reinício. Nada do que se rompe desaparece: às vezes encontra outra forma de emitir luz. A porta está aberta, Caminante.',
+  doors: 'AS PORTAS DO UNIVERSO', door_judas: 'The Judas Experience', door_music: 'Belentani Music',
+  door_ai: 'AI Lab', door_academy: 'Academia', door_archive: 'Arquivo',
+  door_note: 'cada porta conduz a casa', fallback: 'WebGL2 indisponível · modo estrela 2D ativo',
+  integrated: 'fragmento integrado', hold: 'MANTÉM PREMIDO', freq_target: 'alvo oculto',
+  glyphs: 'ORDEM DOS GLIFOS', loading: 'CARREGANDO FREQUÊNCIA'
+}
+const es: Dict = {
+  brand: 'BELENTANI', tagline: 'una galaxia que se recorre',
+  nav_genesis: 'Génesis', nav_traicion: 'Traición', nav_divida: 'La Deuda', nav_redencion: 'Redención',
+  sound_on: 'SONIDO · ON', sound_off: 'SONIDO · OFF', sound_start: 'SONIDO · toca para iniciar',
+  hint: 'arrastrar = orbitar · shift+rueda = zoom · rueda = recorrer',
+  deck: 'CONTROL DECK', particles: 'Partículas', branches: 'Ramas', spin: 'Spin', radius: 'Radio',
+  chaos: 'Caos', size: 'Tamaño', twinkle: 'Titilación', curl: 'Curl', simspeed: 'Velocidad',
+  bloom: 'Bloom', godrays: 'God rays', dof: 'Profundidad', aberration: 'Aberración', grain: 'Grano',
+  drift: 'Deriva', palette: 'Paleta', quality: 'Calidad', grid: 'Rejilla', ghosted: 'Fantasma',
+  autoorbit: 'Auto-órbita', reset: 'Reset', random: 'Aleatorio', export_png: 'Export PNG', export_json: 'Export JSON',
+  pentada: 'PENTADA', pentada_hint: 'integra los cinco fragmentos', ghost: 'GHOST SIGNAL',
+  ghost_hint: 'tres enigmas · una transmisión enterrada', ghost_open: 'Interceptar señal',
+  ghost_freq: 'Frecuencia oculta', ghost_freq_hint: 'sintoniza la frecuencia que no aparece en el mapa',
+  ghost_seq: 'Secuencia de glifos', ghost_seq_hint: 'el orden está escrito en la memoria de los capítulos',
+  ghost_hold: 'Transmisión enterrada', ghost_hold_hint: 'mantén pulsado para decodificar',
+  ghost_done: 'SEÑAL DECODIFICADA', omega: 'OMEGA CORE',
+  ch0_t: 'Génesis', ch0_b: 'Antes del sistema, la voz. Un cuerpo, una memoria, una frecuencia que ninguna era puede borrar. La galaxia se enciende por primera vez.',
+  ch1_t: 'Traición', ch1_b: 'Dos frecuencias colisionan. El caos no es el enemigo: es el material. Lo que se rompió se vuelve lenguaje, y el lenguaje se vuelve sonido.',
+  ch2_t: 'La Deuda', ch2_b: 'Amar no siempre significa poder sostener lo amado. La deuda no se paga: se atraviesa. Cada versión de esta era es una puerta distinta.',
+  ch3_t: 'Redención', ch3_b: 'La integración no es un reinicio. Nada de lo que se rompe desaparece: a veces encuentra otra forma de emitir luz. La puerta está abierta, Caminante.',
+  doors: 'LAS PUERTAS DEL UNIVERSO', door_judas: 'The Judas Experience', door_music: 'Belentani Music',
+  door_ai: 'AI Lab', door_academy: 'Academia', door_archive: 'Archivo',
+  door_note: 'cada puerta conduce a casa', fallback: 'WebGL2 no disponible · modo estrella 2D activo',
+  integrated: 'fragmento integrado', hold: 'MANTÉN PULSADO', freq_target: 'objetivo oculto',
+  glyphs: 'ORDEN DE LOS GLIFOS', loading: 'CARGANDO FRECUENCIA'
+}
+const en: Dict = {
+  brand: 'BELENTANI', tagline: 'a galaxy you walk through',
+  nav_genesis: 'Genesis', nav_traicion: 'Betrayal', nav_divida: 'The Debt', nav_redencion: 'Redemption',
+  sound_on: 'SOUND · ON', sound_off: 'SOUND · OFF', sound_start: 'SOUND · tap to start',
+  hint: 'drag = orbit · shift+wheel = zoom · wheel = traverse',
+  deck: 'CONTROL DECK', particles: 'Particles', branches: 'Branches', spin: 'Spin', radius: 'Radius',
+  chaos: 'Chaos', size: 'Size', twinkle: 'Twinkle', curl: 'Curl', simspeed: 'Speed',
+  bloom: 'Bloom', godrays: 'God rays', dof: 'Depth', aberration: 'Aberration', grain: 'Grain',
+  drift: 'Drift', palette: 'Palette', quality: 'Quality', grid: 'Grid', ghosted: 'Ghosted',
+  autoorbit: 'Auto-orbit', reset: 'Reset', random: 'Randomize', export_png: 'Export PNG', export_json: 'Export JSON',
+  pentada: 'PENTADA', pentada_hint: 'integrate the five fragments', ghost: 'GHOST SIGNAL',
+  ghost_hint: 'three enigmas · one buried transmission', ghost_open: 'Intercept signal',
+  ghost_freq: 'Hidden frequency', ghost_freq_hint: 'tune the frequency missing from the map',
+  ghost_seq: 'Glyph sequence', ghost_seq_hint: 'the order is written in the chapters’ memory',
+  ghost_hold: 'Buried transmission', ghost_hold_hint: 'hold to decode',
+  ghost_done: 'SIGNAL DECODED', omega: 'OMEGA CORE',
+  ch0_t: 'Genesis', ch0_b: 'Before the system, the voice. A body, a memory, a frequency no era can erase. The galaxy ignites for the first time.',
+  ch1_t: 'Betrayal', ch1_b: 'Two frequencies collide. Chaos is not the enemy: it is the material. What broke becomes language, and language becomes sound.',
+  ch2_t: 'The Debt', ch2_b: 'To love does not always mean to hold what is loved. The debt is not paid: it is crossed. Each version of this era is a different door.',
+  ch3_t: 'Redemption', ch3_b: 'Integration is not a reset. Nothing that breaks disappears: sometimes it finds another way to emit light. The door is open, Walker.',
+  doors: 'THE DOORS OF THE UNIVERSE', door_judas: 'The Judas Experience', door_music: 'Belentani Music',
+  door_ai: 'AI Lab', door_academy: 'Academy', door_archive: 'Archive',
+  door_note: 'every door leads home', fallback: 'WebGL2 unavailable · 2D starfield mode active',
+  integrated: 'fragment integrated', hold: 'HOLD', freq_target: 'hidden target',
+  glyphs: 'GLYPH ORDER', loading: 'LOADING FREQUENCY'
+}
+const ca: Dict = {
+  brand: 'BELENTANI', tagline: 'una galàxia que es recorre',
+  nav_genesis: 'Gènesi', nav_traicion: 'Traïció', nav_divida: 'El Deute', nav_redencion: 'Redempció',
+  sound_on: 'SO · ON', sound_off: 'SO · OFF', sound_start: 'SO · toca per iniciar',
+  hint: 'arrossegar = orbitar · shift+rodeta = zoom · rodeta = recórrer',
+  deck: 'CONTROL DECK', particles: 'Partícules', branches: 'Branques', spin: 'Spin', radius: 'Radi',
+  chaos: 'Caos', size: 'Mida', twinkle: 'Espurneig', curl: 'Curl', simspeed: 'Velocitat',
+  bloom: 'Bloom', godrays: 'God rays', dof: 'Profunditat', aberration: 'Aberració', grain: 'Gra',
+  drift: 'Deriva', palette: 'Paleta', quality: 'Qualitat', grid: 'Graella', ghosted: 'Fantasma',
+  autoorbit: 'Auto-òrbita', reset: 'Reset', random: 'Aleatori', export_png: 'Export PNG', export_json: 'Export JSON',
+  pentada: 'PENTADA', pentada_hint: 'integra els cinc fragments', ghost: 'GHOST SIGNAL',
+  ghost_hint: 'tres enigmes · una transmissió enterrada', ghost_open: 'Interceptar senyal',
+  ghost_freq: 'Freqüència oculta', ghost_freq_hint: 'sintonitza la freqüència que no apareix al mapa',
+  ghost_seq: 'Seqüència de glifs', ghost_seq_hint: 'l’ordre és escrit a la memòria dels capítols',
+  ghost_hold: 'Transmissió enterrada', ghost_hold_hint: 'mantén premut per descodificar',
+  ghost_done: 'SENYAL DESCODIFICAT', omega: 'OMEGA CORE',
+  ch0_t: 'Gènesi', ch0_b: 'Abans del sistema, la veu. Un cos, una memòria, una freqüència que cap era no pot esborrar. La galàxia s’encén per primera vegada.',
+  ch1_t: 'Traïció', ch1_b: 'Dues freqüències col·lideixen. El caos no és l’enemic: és el material. El que es va trencar esdevé llenguatge, i el llenguatge esdevé so.',
+  ch2_t: 'El Deute', ch2_b: 'Estimar no sempre significa poder sostenir allò estimat. El deute no es paga: es travessa. Cada versió d’aquesta era és una porta diferent.',
+  ch3_t: 'Redempció', ch3_b: 'La integració no és un reinici. Res del que es trenca no desapareix: de vegades troba una altra manera d’emetre llum. La porta és oberta, Caminant.',
+  doors: 'LES PORTES DE L’UNIVERS', door_judas: 'The Judas Experience', door_music: 'Belentani Music',
+  door_ai: 'AI Lab', door_academy: 'Acadèmia', door_archive: 'Arxiu',
+  door_note: 'cada porta condueix a casa', fallback: 'WebGL2 no disponible · mode estel 2D actiu',
+  integrated: 'fragment integrat', hold: 'MANTÉ PREMUT', freq_target: 'objectiu ocult',
+  glyphs: 'ORDRE DELS GLIFS', loading: 'CARREGANT FREQÜÈNCIA'
+}
+const DICTS: Record<Lang, Dict> = { pt, es, en, ca }
+export function t(lang: Lang, key: string): string {
+  return DICTS[lang][key] ?? DICTS.es[key] ?? DICTS.en[key] ?? key
+}
+export const PENTADA_NAMES = ['Pedro', 'Marcos', 'Santos', 'Belentani', 'The Human']
+export const GLYPHS = ['𓂀', '𓋹', '𓆃', '𓇳', '𓊽']
+export const GLYPH_ORDER = [2, 0, 4, 1, 3]
+export const FREQ_TARGET = 138.98
+```
+
+### F07 · `src/webgl/shaders/noise.glsl.ts` — simplex 3D (Ashima, MIT) + curl
+```ts
+export const NOISE_GLSL = /* glsl */`
+// Simplex 3D — Ashima Arts / Stefan Gustavson (MIT). github.com/ashima/webgl-noise
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+  i=mod289(i);
+  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+vec3 snoiseVec3(vec3 x){
+  return vec3(snoise(x), snoise(x+vec3(123.4,341.7,901.2)), snoise(x+vec3(234.5,678.9,12.3)));
+}
+vec3 curlNoise(vec3 p){
+  const float e=0.1;
+  vec3 dx=vec3(e,0.0,0.0), dy=vec3(0.0,e,0.0), dz=vec3(0.0,0.0,e);
+  vec3 p_x0=snoiseVec3(p-dx), p_x1=snoiseVec3(p+dx);
+  vec3 p_y0=snoiseVec3(p-dy), p_y1=snoiseVec3(p+dy);
+  vec3 p_z0=snoiseVec3(p-dz), p_z1=snoiseVec3(p+dz);
+  float x=p_y1.z-p_y0.z-p_z1.y+p_z0.y;
+  float y=p_z1.x-p_z0.x-p_x1.z+p_x0.z;
+  float z=p_x1.y-p_x0.y-p_y1.x+p_y0.x;
+  return normalize(vec3(x,y,z)/(2.0*e));
+}
+float hash11(float n){return fract(sin(n)*43758.5453123);}
+vec3 hash31(float n){return fract(sin(vec3(n,n+1.31,n+2.73))*vec3(43758.5453,22578.1459,19642.3490));}
+`
+```
+
+### F08 · `src/webgl/shaders/galaxy.vert.ts`
+```ts
+export const GALAXY_VERT = /* glsl */`
+uniform float uTime; uniform float uSize; uniform float uPixelRatio;
+uniform float uSpin; uniform float uTwinkle; uniform float uAudio; uniform float uGhosted;
+attribute vec3 aColor; attribute float aScale; attribute float aSeed;
+varying vec3 vColor; varying float vSeed; varying float vGhost;
+void main(){
+  vec3 p=position;
+  float r=length(p.xz);
+  float angle=uTime*uSpin*(1.0/(r+0.35));
+  float c=cos(angle), s=sin(angle);
+  p.xz=mat2(c,-s,s,c)*p.xz;
+  p.y+=sin(uTime*0.4+aSeed*6.2831)*0.06*uTwinkle;
+  vec4 mv=modelViewMatrix*vec4(p,1.0);
+  gl_Position=projectionMatrix*mv;
+  float tw=0.75+0.25*sin(uTime*(1.5+aSeed*3.0)+aSeed*40.0);
+  float pulse=1.0+uAudio*0.9;
+  gl_PointSize=uSize*aScale*tw*pulse*uPixelRatio*(1.0/-mv.z);
+  gl_PointSize=max(gl_PointSize,1.0);
+  vColor=mix(aColor,vec3(dot(aColor,vec3(0.333))),uGhosted*0.7);
+  vSeed=aSeed; vGhost=uGhosted;
+}
+`
+```
+
+### F09 · `src/webgl/shaders/galaxy.frag.ts`
+```ts
+export const GALAXY_FRAG = /* glsl */`
+precision highp float;
+varying vec3 vColor; varying float vSeed; varying float vGhost;
+uniform float uTime; uniform float uAudio;
+void main(){
+  vec2 uv=gl_PointCoord-0.5;
+  float d=length(uv);
+  if(d>0.5) discard;
+  float core=smoothstep(0.5,0.0,d);
+  float glow=0.05/d-0.1;
+  glow=clamp(glow,0.0,1.0);
+  float strength=core*core*1.2+glow*0.55;
+  strength*=0.85+0.15*sin(uTime*2.0+vSeed*50.0);
+  strength*=1.0+uAudio*0.6;
+  vec3 col=vColor*strength;
+  col+=vec3(1.0,0.95,0.9)*pow(core,6.0)*0.6;
+  float alpha=strength*(1.0-vGhost*0.55);
+  gl_FragColor=vec4(col,alpha);
+}
+`
+```
+
+### F10 · `src/webgl/shaders/sim.velocity.frag.ts`
+```ts
+import { NOISE_GLSL } from './noise.glsl.ts'
+export const SIM_VEL_FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D texturePosition; uniform sampler2D textureVelocity;
+uniform float uTime; uniform float uDt; uniform float uCurl; uniform float uScale;
+uniform float uDamping; uniform float uPull; uniform float uFlatten; uniform float uRadius;
+${NOISE_GLSL}
+void main(){
+  vec2 uv=gl_FragCoord.xy/resolution.xy;
+  vec3 pos=texture2D(texturePosition,uv).xyz;
+  vec3 vel=texture2D(textureVelocity,uv).xyz;
+  vec3 curl=curlNoise(pos*uScale+vec3(0.0,uTime*0.05,uTime*0.03));
+  float r=length(pos.xz)+1e-4;
+  vec3 tangent=vec3(-pos.z/r,0.0,pos.x/r);
+  vec3 force=curl*uCurl;
+  force+=tangent*uPull*1.6;
+  force+=-pos*uPull*0.06;
+  force.y+=-pos.y*uFlatten*1.4;
+  vel+=force*uDt;
+  vel*=uDamping;
+  float sp=length(vel);
+  if(sp>6.0) vel*=6.0/sp;
+  gl_FragColor=vec4(vel,1.0);
+}
+`
+```
+
+### F11 · `src/webgl/shaders/sim.position.frag.ts`
+```ts
+import { NOISE_GLSL } from './noise.glsl.ts'
+export const SIM_POS_FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D texturePosition; uniform sampler2D textureVelocity;
+uniform float uDt; uniform float uSpeed; uniform float uRadius; uniform float uTime;
+${NOISE_GLSL}
+void main(){
+  vec2 uv=gl_FragCoord.xy/resolution.xy;
+  vec4 posData=texture2D(texturePosition,uv);
+  vec3 vel=texture2D(textureVelocity,uv).xyz;
+  vec3 pos=posData.xyz+vel*uDt*uSpeed;
+  float r=length(pos.xz);
+  if(r>uRadius*1.7 || abs(pos.y)>uRadius*0.6){
+    vec3 h=hash31(uv.x*911.0+uv.y*337.0+floor(uTime*0.5));
+    float rr=h.x*uRadius;
+    float branch=floor(h.y*5.0)/5.0*6.2831853;
+    float spin=rr*1.15;
+    pos=vec3(cos(branch+spin)*rr,(h.z-0.5)*0.4,sin(branch+spin)*rr);
+  }
+  gl_FragColor=vec4(pos,posData.w);
+}
+`
+```
+
+### F12 · `src/webgl/shaders/dust.vert.ts` + `dust.frag.ts`
+```ts
+// dust.vert.ts
+export const DUST_VERT = /* glsl */`
+uniform sampler2D texturePosition;
+uniform float uSize; uniform float uPixelRatio; uniform float uTime; uniform float uAudio;
+uniform vec3 uInside; uniform vec3 uOutside; uniform float uRadius;
+attribute vec2 aRef; attribute float aSeed;
+varying vec3 vColor; varying float vSeed;
+void main(){
+  vec3 pos=texture2D(texturePosition,aRef).xyz;
+  float r=length(pos.xz);
+  vec4 mv=modelViewMatrix*vec4(pos,1.0);
+  gl_Position=projectionMatrix*mv;
+  float tw=0.7+0.3*sin(uTime*2.0+aSeed*60.0);
+  gl_PointSize=uSize*tw*(1.0+uAudio*0.7)*uPixelRatio*(1.0/-mv.z);
+  gl_PointSize=max(gl_PointSize,1.0);
+  vColor=mix(uInside,uOutside,clamp(r/uRadius,0.0,1.0));
+  vSeed=aSeed;
+}
+`
+// dust.frag.ts
+export const DUST_FRAG = /* glsl */`
+precision highp float;
+varying vec3 vColor; varying float vSeed;
+uniform float uGhosted;
+void main(){
+  float d=length(gl_PointCoord-0.5);
+  if(d>0.5) discard;
+  float a=smoothstep(0.5,0.05,d);
+  vec3 col=mix(vColor,vec3(dot(vColor,vec3(0.333))),uGhosted*0.7);
+  gl_FragColor=vec4(col*a,a*(1.0-uGhosted*0.5));
+}
+`
+```
+
+### F13 · `src/webgl/shaders/starNest.frag.ts` — Star Nest adaptado (Kali, MIT)
+```ts
+export const STAR_NEST_FRAG = /* glsl */`
+precision highp float;
+// Star Nest — Pablo Roman Andrioli (Kali), MIT License. shadertoy.com/view/XlfGRj
+// Adaptado: paleta BELENTANI, uniforms de intensidad/velocidad, loop acotado por calidad.
+uniform float uTime; uniform float uAspect; uniform float uIntensity;
+uniform vec3 uColorA; uniform vec3 uColorB; uniform float uSpeed; uniform int uIterations;
+varying vec2 vUv;
+#define FORMUPARAM 0.53
+#define STEPSIZE 0.10
+#define TILE 0.850
+#define BRIGHTNESS 0.0015
+#define DARKMATTER 0.30
+#define DISTFADING 0.73
+#define SATURATION 0.85
+void main(){
+  vec2 p=vUv*2.0-1.0; p.x*=uAspect;
+  vec3 dir=normalize(vec3(p*1.1,1.0));
+  float t=uTime*uSpeed*0.02;
+  float cz=cos(t*0.3), sz=sin(t*0.3);
+  dir.xy=mat2(cz,-sz,sz,cz)*dir.xy;
+  dir+=vec3(0.0,0.0,t);
+  float s=0.10, fade=1.0;
+  vec3 v=vec3(0.0);
+  for(int r=0;r<14;r++){
+    if(r>=uIterations) break;
+    vec3 pp=s*dir;
+    pp=abs(vec3(TILE)-mod(pp,vec3(TILE*2.0)));
+    float pa=0.0, a=0.0;
+    for(int i=0;i<13;i++){
+      pp=abs(pp)/dot(pp,pp)-FORMUPARAM;
+      a+=abs(length(pp)-pa);
+      pa=length(pp);
+    }
+    float dm=max(0.0,DARKMATTER-a*a*0.001);
+    a*=a*a;
+    if(r>6) fade*=1.0-dm;
+    v+=fade;
+    v+=vec3(s,s*s,s*s*s*s)*a*BRIGHTNESS*fade;
+    fade*=DISTFADING;
+    s+=STEPSIZE;
+  }
+  float lum=length(v);
+  v=mix(vec3(lum),v,SATURATION);
+  vec3 col=v*uColorA*0.012 + uColorB*pow(lum,2.2)*0.0022;
+  col*=uIntensity;
+  col+=uColorB*0.012;
+  gl_FragColor=vec4(col,1.0);
+}
+`
+export const STAR_NEST_VERT = /* glsl */`
+varying vec2 vUv;
+void main(){ vUv=uv; gl_Position=vec4(position.xy,0.9999,1.0); }
+`
+```
+
+### F14 · `src/audio/engine.ts` — WebAudio sintetizado, todo ligado a lo visible
+```ts
+class AudioEngine {
+  ctx: AudioContext | null = null
+  master: GainNode | null = null
+  analyser: AnalyserNode | null = null
+  level = 0
+  started = false
+  enabled = true
+  private freq = new Uint8Array(64)
+  private droneNodes: AudioNode[] = []
+  private lfo: OscillatorNode | null = null
+
+  async start() {
+    if (this.started) return
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext
+    if (!Ctx) return
+    this.ctx = new Ctx()
+    await this.ctx.resume()
+    this.master = this.ctx.createGain()
+    this.master.gain.value = this.enabled ? 0.5 : 0
+    this.analyser = this.ctx.createAnalyser()
+    this.analyser.fftSize = 128
+    this.analyser.smoothingTimeConstant = 0.85
+    const comp = this.ctx.createDynamicsCompressor()
+    this.master.connect(comp); comp.connect(this.analyser); this.analyser.connect(this.ctx.destination)
+    this.buildDrone()
+    this.started = true
+  }
+  private buildDrone() {
+    const ctx = this.ctx!, master = this.master!
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'lowpass'; filter.frequency.value = 320; filter.Q.value = 6
+    const droneGain = ctx.createGain(); droneGain.gain.value = 0.16
+    const conv = ctx.createConvolver()
+    conv.buffer = this.impulse(2.8, 2.2)
+    const wet = ctx.createGain(); wet.gain.value = 0.35
+    ;[55, 55.4, 110.3].forEach((f, i) => {
+      const o = ctx.createOscillator()
+      o.type = i === 2 ? 'sine' : 'sawtooth'
+      o.frequency.value = f
+      const g = ctx.createGain(); g.gain.value = i === 2 ? 0.5 : 0.22
+      o.connect(g); g.connect(filter); o.start()
+      this.droneNodes.push(o, g)
+    })
+    this.lfo = ctx.createOscillator(); this.lfo.frequency.value = 0.06
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = 180
+    this.lfo.connect(lfoGain); lfoGain.connect(filter.frequency); this.lfo.start()
+    filter.connect(droneGain); droneGain.connect(master)
+    droneGain.connect(conv); conv.connect(wet); wet.connect(master)
+    this.droneNodes.push(filter, droneGain, conv, wet, this.lfo, lfoGain)
+  }
+  private impulse(seconds: number, decay: number): AudioBuffer {
+    const ctx = this.ctx!, rate = ctx.sampleRate, len = rate * seconds
+    const buf = ctx.createBuffer(2, len, rate)
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c)
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay)
+    }
+    return buf
+  }
+  setEnabled(on: boolean) {
+    this.enabled = on
+    if (this.master && this.ctx) this.master.gain.linearRampToValueAtTime(on ? 0.5 : 0, this.ctx.currentTime + 0.25)
+  }
+  private blip(freq: number, dur: number, type: OscillatorType, gain: number, sweep = 0) {
+    if (!this.ctx || !this.master || !this.enabled) return
+    const t = this.ctx.currentTime
+    const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t)
+    if (sweep) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + sweep), t + dur)
+    const g = this.ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(gain, t + 0.015)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05)
+  }
+  stinger(chapter: number) {
+    const base = [220, 174.6, 146.8, 261.6][chapter] || 220
+    this.blip(base, 1.6, 'sine', 0.22)
+    this.blip(base * 2.01, 1.2, 'sine', 0.08)
+    this.blip(base * 0.5, 2.0, 'triangle', 0.1)
+  }
+  pluck() { this.blip(660, 0.5, 'triangle', 0.18, -220) }
+  glitch() {
+    if (!this.ctx || !this.master || !this.enabled) return
+    const t = this.ctx.currentTime, len = this.ctx.sampleRate * 0.25
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate)
+    const d = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3)
+    const src = this.ctx.createBufferSource(); src.buffer = buf
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2
+    const g = this.ctx.createGain(); g.gain.value = 0.25
+    src.connect(bp); bp.connect(g); g.connect(this.master); src.start(t)
+    this.blip(138.98, 0.9, 'sine', 0.12)
+  }
+  omega() {
+    ;[261.6, 329.6, 392, 523.2].forEach((f, i) => setTimeout(() => this.blip(f, 2.4, 'sine', 0.16), i * 140))
+  }
+  sample() {
+    if (!this.analyser) { this.level = 0; return }
+    this.analyser.getByteFrequencyData(this.freq)
+    let sum = 0
+    for (let i = 0; i < 24; i++) sum += this.freq[i]
+    this.level = sum / (24 * 255)
+  }
+  dispose() {
+    this.droneNodes.forEach(n => { try { (n as OscillatorNode).stop?.() } catch {} n.disconnect() })
+    this.droneNodes = []
+    this.ctx?.close(); this.ctx = null; this.started = false
+  }
+}
+export const audio = new AudioEngine()
+```
+
+### F15 · `src/webgl/GalaxyPoints.tsx`
+```tsx
+import { useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { useUniverse, PALETTES, effectiveGalaxyCount } from '../state/universe'
+import { GALAXY_VERT } from './shaders/galaxy.vert.ts'
+import { GALAXY_FRAG } from './shaders/galaxy.frag.ts'
+import { audio } from '../audio/engine'
+
+const MAX = 200000
+const tmpColor = new THREE.Color()
+const insideColor = new THREE.Color()
+const outsideColor = new THREE.Color()
+
+export function GalaxyPoints() {
+  const matRef = useRef<THREE.ShaderMaterial>(null)
+  const geoRef = useRef<THREE.BufferGeometry>(null)
+  const dpr = useThree(s => s.viewport.dpr)
+  const galaxy = useUniverse(s => s.galaxy)
+  const palette = useUniverse(s => s.palette)
+
+  const { geometry, material } = useMemo(() => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3))
+    geometry.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3))
+    geometry.setAttribute('aScale', new THREE.BufferAttribute(new Float32Array(MAX), 1))
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(MAX), 1))
+    const material = new THREE.ShaderMaterial({
+      vertexShader: GALAXY_VERT, fragmentShader: GALAXY_FRAG,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 }, uSize: { value: 26 }, uPixelRatio: { value: 1 },
+        uSpin: { value: 1 }, uTwinkle: { value: 0.6 }, uAudio: { value: 0 }, uGhosted: { value: 0 }
+      }
+    })
+    return { geometry, material }
+  }, [])
+
+  useMemo(() => {
+    const pos = geometry.getAttribute('position') as THREE.BufferAttribute
+    const col = geometry.getAttribute('aColor') as THREE.BufferAttribute
+    const scale = geometry.getAttribute('aScale') as THREE.BufferAttribute
+    const seed = geometry.getAttribute('aSeed') as THREE.BufferAttribute
+    const p = PALETTES[palette]
+    insideColor.set(p.inside); outsideColor.set(p.outside)
+    const n = MAX
+    for (let i = 0; i < n; i++) {
+      const r = Math.random() * galaxy.radius
+      const branch = ((i % galaxy.branches) / galaxy.branches) * Math.PI * 2
+      const spin = r * galaxy.spin
+      const rx = Math.pow(Math.random(), galaxy.power) * (Math.random() < 0.5 ? 1 : -1) * galaxy.randomness * r
+      const ry = Math.pow(Math.random(), galaxy.power) * (Math.random() < 0.5 ? 1 : -1) * galaxy.randomness * r * 0.35
+      const rz = Math.pow(Math.random(), galaxy.power) * (Math.random() < 0.5 ? 1 : -1) * galaxy.randomness * r
+      pos.setXYZ(i, Math.cos(branch + spin) * r + rx, ry, Math.sin(branch + spin) * r + rz)
+      tmpColor.copy(insideColor).lerp(outsideColor, r / galaxy.radius)
+      col.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b)
+      scale.setX(i, 0.4 + Math.random() * 1.1)
+      seed.setX(i, Math.random())
+    }
+    pos.needsUpdate = col.needsUpdate = scale.needsUpdate = seed.needsUpdate = true
+    geometry.computeBoundingSphere()
+  }, [geometry, galaxy.branches, galaxy.radius, galaxy.spin, galaxy.randomness, galaxy.power, palette])
+
+  useFrame((state) => {
+    const s = useUniverse.getState()
+    const m = matRef.current, g = geoRef.current
+    if (!m || !g) return
+    const count = effectiveGalaxyCount(s)
+    if (g.drawRange.count !== count) g.setDrawRange(0, count)
+    m.uniforms.uTime.value = state.clock.elapsedTime
+    m.uniforms.uSize.value = s.galaxy.size
+    m.uniforms.uPixelRatio.value = dpr
+    m.uniforms.uSpin.value = s.galaxy.spin * 0.22
+    m.uniforms.uTwinkle.value = s.reducedMotion ? 0 : s.galaxy.twinkle
+    m.uniforms.uAudio.value = audio.level
+    m.uniforms.uGhosted.value = s.ghosted ? 1 : 0
+  })
+
+  return (
+    <points frustumCulled={false} renderOrder={2}>
+      <primitive object={geometry} attach="geometry" ref={geoRef} />
+      <primitive object={material} attach="material" ref={matRef} />
+    </points>
+  )
+}
+```
+
+### F16 · `src/webgl/GPGPUDust.tsx` — ping-pong FBO real
+```tsx
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { GPUComputationRenderer } from 'three/examples/jsm/misc/GPUComputationRenderer.js'
+import { useUniverse, TIERS, PALETTES } from '../state/universe'
+import { SIM_POS_FRAG } from './shaders/sim.position.frag.ts'
+import { SIM_VEL_FRAG } from './shaders/sim.velocity.frag.ts'
+import { DUST_VERT } from './shaders/dust.vert.ts'
+import { DUST_FRAG } from './shaders/dust.frag.ts'
+import { audio } from '../audio/engine'
+
+export function GPGPUDust() {
+  const gl = useThree(s => s.gl)
+  const dpr = useThree(s => s.viewport.dpr)
+  const tier = useUniverse(s => s.tier)
+  const size = TIERS[tier].sim
+  const matRef = useRef<THREE.ShaderMaterial>(null)
+  const simRef = useRef<{ gpu: GPUComputationRenderer; posVar: any; velVar: any } | null>(null)
+
+  const { geometry, material } = useMemo(() => {
+    const count = size * size
+    const geo = new THREE.BufferGeometry()
+    const positions = new Float32Array(count * 3)
+    const refs = new Float32Array(count * 2)
+    const seeds = new Float32Array(count)
+    for (let i = 0; i < count; i++) {
+      refs[i * 2] = (i % size) / size + 0.5 / size
+      refs[i * 2 + 1] = Math.floor(i / size) / size + 0.5 / size
+      seeds[i] = Math.random()
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geo.setAttribute('aRef', new THREE.BufferAttribute(refs, 2))
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1))
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: DUST_VERT, fragmentShader: DUST_FRAG,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: {
+        texturePosition: { value: null }, uSize: { value: 14 }, uPixelRatio: { value: 1 },
+        uTime: { value: 0 }, uAudio: { value: 0 }, uGhosted: { value: 0 },
+        uInside: { value: new THREE.Color('#ffb020') }, uOutside: { value: new THREE.Color('#e01e37') },
+        uRadius: { value: 9 }
+      }
+    })
+    return { geometry: geo, material: mat }
+  }, [size])
+
+  useEffect(() => {
+    const gpu = new GPUComputationRenderer(size, size, gl)
+    const posTex = gpu.createTexture()
+    const velTex = gpu.createTexture()
+    const radius = useUniverse.getState().galaxy.radius
+    for (let i = 0; i < posTex.image.data.length; i += 4) {
+      const r = Math.random() * radius
+      const a = Math.random() * Math.PI * 2
+      posTex.image.data[i] = Math.cos(a) * r
+      posTex.image.data[i + 1] = (Math.random() - 0.5) * 0.5
+      posTex.image.data[i + 2] = Math.sin(a) * r
+      posTex.image.data[i + 3] = 1
+      velTex.image.data[i] = (Math.random() - 0.5) * 0.2
+      velTex.image.data[i + 1] = 0
+      velTex.image.data[i + 2] = (Math.random() - 0.5) * 0.2
+      velTex.image.data[i + 3] = 1
+    }
+    const posVar = gpu.addVariable('texturePosition', SIM_POS_FRAG, posTex)
+    const velVar = gpu.addVariable('textureVelocity', SIM_VEL_FRAG, velTex)
+    gpu.setVariableDependencies(posVar, [posVar, velVar])
+    gpu.setVariableDependencies(velVar, [posVar, velVar])
+    Object.assign(posVar.material.uniforms, {
+      uDt: { value: 0.016 }, uSpeed: { value: 1 }, uRadius: { value: radius }, uTime: { value: 0 }
+    })
+    Object.assign(velVar.material.uniforms, {
+      uTime: { value: 0 }, uDt: { value: 0.016 }, uCurl: { value: 1.15 }, uScale: { value: 0.16 },
+      uDamping: { value: 0.965 }, uPull: { value: 0.55 }, uFlatten: { value: 0.9 }, uRadius: { value: radius }
+    })
+    posVar.wrapS = posVar.wrapT = THREE.RepeatWrapping
+    velVar.wrapS = velVar.wrapT = THREE.RepeatWrapping
+    const err = gpu.init()
+    if (err) { console.error('GPGPU init:', err); useUniverse.getState().setWebgl(false); return }
+    simRef.current = { gpu, posVar, velVar }
+    return () => {
+      simRef.current = null
+      posVar.renderTargets.forEach((rt: THREE.WebGLRenderTarget) => rt.dispose())
+      velVar.renderTargets.forEach((rt: THREE.WebGLRenderTarget) => rt.dispose())
+      posVar.material.dispose(); velVar.material.dispose()
+      posTex.dispose(); velTex.dispose()
+    }
+  }, [gl, size])
+
+  useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry, material])
+
+  useFrame((state, delta) => {
+    const sim = simRef.current, m = matRef.current
+    if (!sim || !m) return
+    const s = useUniverse.getState()
+    const dt = Math.min(delta, 0.033)
+    const t = state.clock.elapsedTime
+    sim.posVar.material.uniforms.uDt.value = dt
+    sim.posVar.material.uniforms.uSpeed.value = s.sim.speed
+    sim.posVar.material.uniforms.uRadius.value = s.galaxy.radius
+    sim.posVar.material.uniforms.uTime.value = t
+    const vu = sim.velVar.material.uniforms
+    vu.uTime.value = t; vu.uDt.value = dt
+    vu.uCurl.value = s.sim.curl; vu.uScale.value = s.sim.scale
+    vu.uDamping.value = s.sim.damping; vu.uPull.value = s.sim.pull
+    vu.uFlatten.value = s.sim.flatten; vu.uRadius.value = s.galaxy.radius
+    sim.gpu.compute()
+    m.uniforms.texturePosition.value = sim.gpu.getCurrentRenderTarget(sim.posVar).texture
+    m.uniforms.uTime.value = t
+    m.uniforms.uSize.value = s.sim.size
+    m.uniforms.uPixelRatio.value = dpr
+    m.uniforms.uAudio.value = audio.level
+    m.uniforms.uGhosted.value = s.ghosted ? 1 : 0
+    m.uniforms.uRadius.value = s.galaxy.radius
+    const p = PALETTES[s.palette]
+    ;(m.uniforms.uInside.value as THREE.Color).set(p.dust)
+    ;(m.uniforms.uOutside.value as THREE.Color).set(p.outside)
+  })
+
+  return (
+    <points frustumCulled={false} renderOrder={3}>
+      <primitive object={geometry} attach="geometry" />
+      <primitive object={material} attach="material" ref={matRef} />
+    </points>
+  )
+}
+```
+
+### F17 · `src/webgl/StarNestBackground.tsx`
+```tsx
+import { useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { useUniverse, PALETTES, TIERS } from '../state/universe'
+import { STAR_NEST_FRAG, STAR_NEST_VERT } from './shaders/starNest.frag.ts'
+
+export function StarNestBackground() {
+  const matRef = useRef<THREE.ShaderMaterial>(null)
+  const size = useThree(s => s.size)
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: STAR_NEST_VERT, fragmentShader: STAR_NEST_FRAG,
+    depthWrite: false, depthTest: false,
+    uniforms: {
+      uTime: { value: 0 }, uAspect: { value: 1 }, uIntensity: { value: 1 },
+      uColorA: { value: new THREE.Color('#e01e37') }, uColorB: { value: new THREE.Color('#37e0ff') },
+      uSpeed: { value: 1 }, uIterations: { value: 10 }
+    }
+  }), [])
+  useFrame((state) => {
+    const m = matRef.current; if (!m) return
+    const s = useUniverse.getState()
+    const p = PALETTES[s.palette]
+    m.uniforms.uTime.value = s.reducedMotion ? 12 : state.clock.elapsedTime
+    m.uniforms.uAspect.value = size.width / size.height
+    m.uniforms.uIntensity.value = 0.7 + s.fx.bloom * 0.25
+    m.uniforms.uSpeed.value = s.sim.speed
+    m.uniforms.uIterations.value = s.tier === 'ultra' ? 14 : s.tier === 'high' ? 12 : s.tier === 'balanced' ? 10 : 7
+    ;(m.uniforms.uColorA.value as THREE.Color).set(p.ray)
+    ;(m.uniforms.uColorB.value as THREE.Color).set(p.outside)
+  })
+  return (
+    <mesh frustumCulled={false} renderOrder={-10}>
+      <planeGeometry args={[2, 2]} />
+      <primitive object={material} attach="material" ref={matRef} />
+    </mesh>
+  )
+}
+```
+
+### F18 · `src/webgl/CameraRig.tsx` — spline + órbita arrastrable + zoom, un solo bucle
+```tsx
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { damp, damp3 } from 'maath/easing'
+import { useUniverse } from '../state/universe'
+
+const ANCHORS = [
+  new THREE.Vector3(0, 7, 16),
+  new THREE.Vector3(11, 3, 9),
+  new THREE.Vector3(-9, 2.2, 8),
+  new THREE.Vector3(0, 4.5, 7)
+]
+const LOOKS = [
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0, 0.4, 0),
+  new THREE.Vector3(0, 0.2, 0),
+  new THREE.Vector3(0, 0.6, 0)
+]
+const tmpPos = new THREE.Vector3()
+const tmpLook = new THREE.Vector3()
+const tmpOffset = new THREE.Vector3()
+const spherical = new THREE.Spherical()
+
+export function CameraRig() {
+  const camera = useThree(s => s.camera) as THREE.PerspectiveCamera
+  const gl = useThree(s => s.gl)
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(ANCHORS, false, 'centripetal', 0.6), [])
+  const orbit = useRef({ theta: 0, phi: 0, radius: 13, tTheta: 0, tPhi: 0, tRadius: 13 })
+  const drag = useRef({ active: false, x: 0, y: 0, pinch: 0 })
+  const look = useRef(new THREE.Vector3(0, 0, 0))
+
+  useEffect(() => {
+    const el = gl.domElement
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return
+      drag.current.active = true; drag.current.x = e.clientX; drag.current.y = e.clientY
+      useUniverse.getState().setDragging(true)
+      el.setPointerCapture(e.pointerId)
+    }
+    const move = (e: PointerEvent) => {
+      if (!drag.current.active) return
+      const dx = e.clientX - drag.current.x, dy = e.clientY - drag.current.y
+      drag.current.x = e.clientX; drag.current.y = e.clientY
+      const o = orbit.current
+      o.tTheta -= dx * 0.005
+      o.tPhi = THREE.MathUtils.clamp(o.tPhi - dy * 0.004, -1.1, 1.1)
+    }
+    const up = (e: PointerEvent) => {
+      drag.current.active = false
+      useUniverse.getState().setDragging(false)
+      try { el.releasePointerCapture(e.pointerId) } catch {}
+    }
+    const wheel = (e: WheelEvent) => {
+      if (!e.shiftKey) return
+      e.preventDefault()
+      const o = orbit.current
+      o.tRadius = THREE.MathUtils.clamp(o.tRadius + e.deltaY * 0.01, 4, 30)
+    }
+    const touch = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+        if (drag.current.pinch) {
+          orbit.current.tRadius = THREE.MathUtils.clamp(orbit.current.tRadius - (d - drag.current.pinch) * 0.02, 4, 30)
+        }
+        drag.current.pinch = d
+        e.preventDefault()
+      } else drag.current.pinch = 0
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('wheel', wheel, { passive: false })
+    el.addEventListener('touchmove', touch, { passive: false })
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('wheel', wheel)
+      el.removeEventListener('touchmove', touch)
+    }
+  }, [gl])
+
+  useFrame((state, delta) => {
+    const s = useUniverse.getState()
+    const o = orbit.current
+    const dt = Math.min(delta, 0.05)
+    if (s.cam.autoOrbit && !s.reducedMotion && !drag.current.active) o.tTheta += dt * 0.03 * s.cam.drift
+    damp(o, 'theta', o.tTheta, 0.22, dt)
+    damp(o, 'phi', o.tPhi, 0.22, dt)
+    damp(o, 'radius', o.tRadius, 0.25, dt)
+    const targetRadius = s.omega ? Math.max(5, o.radius * 0.62) : o.radius * (s.cam.distance / 13)
+    curve.getPoint(THREE.MathUtils.clamp(s.progress, 0, 1), tmpPos)
+    const li = Math.min(3, Math.floor(s.progress * 3.999))
+    tmpLook.copy(LOOKS[li])
+    if (!s.reducedMotion) {
+      const t = state.clock.elapsedTime
+      tmpPos.x += Math.sin(t * 0.11) * 0.5 * s.cam.drift
+      tmpPos.y += Math.cos(t * 0.09) * 0.3 * s.cam.drift
+    }
+    spherical.set(targetRadius, Math.PI / 2 - o.phi - Math.atan2(tmpPos.y, Math.hypot(tmpPos.x, tmpPos.z)) * 0.35, o.theta + Math.atan2(tmpPos.x, tmpPos.z))
+    tmpOffset.setFromSpherical(spherical)
+    tmpPos.add(tmpOffset).sub(tmpLook)
+    damp3(camera.position, tmpPos, 0.3, dt)
+    damp3(look.current, tmpLook, 0.3, dt)
+    camera.lookAt(look.current)
+    damp(camera, 'fov', s.cam.fov, 0.25, dt)
+    camera.updateProjectionMatrix()
+  })
+  return null
+}
+```
+
+### F19 · `src/webgl/Pentada.tsx`
+```tsx
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Html, ContactShadows } from '@react-three/drei'
+import * as THREE from 'three'
+import { damp } from 'maath/easing'
+import { useUniverse, PALETTES } from '../state/universe'
+import { PENTADA_NAMES, t } from '../i18n'
+import { audio } from '../audio/engine'
+
+const tmpColor = new THREE.Color()
+function Node({ index }: { index: number }) {
+  const mesh = useRef<THREE.Mesh>(null)
+  const mat = useRef<THREE.MeshStandardMaterial>(null)
+  const integrated = useUniverse(s => s.pentada[index])
+  const lang = useUniverse(s => s.lang)
+  const angle = (index / 5) * Math.PI * 2
+  const pos: [number, number, number] = [Math.cos(angle) * 3.2, 0.4, Math.sin(angle) * 3.2]
+  useFrame((state, delta) => {
+    const m = mesh.current, mm = mat.current; if (!m || !mm) return
+    const s = useUniverse.getState()
+    const target = integrated ? 1.35 : 1
+    damp(m.scale, 'x', target, 0.2, delta)
+    damp(m.scale, 'y', target, 0.2, delta)
+    damp(m.scale, 'z', target, 0.2, delta)
+    if (!s.reducedMotion) m.rotation.y += delta * (integrated ? 0.9 : 0.3)
+    const p = PALETTES[s.palette]
+    tmpColor.set(integrated ? p.inside : p.outside)
+    mm.color.lerp(tmpColor, 0.08)
+    mm.emissive.lerp(tmpColor, 0.08)
+    damp(mm, 'emissiveIntensity', integrated ? 2.2 : 0.35, 0.2, delta)
+    m.position.y = pos[1] + (s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 1.2 + index) * 0.12)
+  })
+  return (
+    <group position={pos}>
+      <mesh
+        ref={mesh}
+        onClick={(e) => { e.stopPropagation(); if (!integrated) { useUniverse.getState().integrate(index); audio.pluck(); useUniverse.getState().toast(`${PENTADA_NAMES[index]} · ${t(lang, 'integrated')}`, 'ok') } }}
+        onPointerOver={() => (document.body.style.cursor = 'pointer')}
+        onPointerOut={() => (document.body.style.cursor = '')}
+      >
+        <icosahedronGeometry args={[0.42, 1]} />
+        <meshStandardMaterial ref={mat} roughness={0.25} metalness={0.7} emissiveIntensity={0.35} />
+      </mesh>
+      <Html center distanceFactor={12} position={[0, 0.95, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="mono" style={{ fontSize: 11, letterSpacing: '0.25em', color: integrated ? '#3ddc84' : '#f4ece6', textShadow: '0 0 12px rgba(224,30,55,.8)', whiteSpace: 'nowrap' }}>
+          {PENTADA_NAMES[index].toUpperCase()} {integrated ? '◆' : '◇'}
+        </div>
+      </Html>
+    </group>
+  )
+}
+export function Pentada() {
+  const omega = useUniverse(s => s.omega)
+  const core = useRef<THREE.Mesh>(null)
+  useFrame((state, delta) => {
+    const m = core.current; if (!m) return
+    const s = useUniverse.getState()
+    const target = omega ? 1.6 : 0.5
+    damp(m.scale, 'x', target, 0.25, delta)
+    damp(m.scale, 'y', target, 0.25, delta)
+    damp(m.scale, 'z', target, 0.25, delta)
+    if (!s.reducedMotion) m.rotation.y += delta * 0.4
+    const mm = m.material as THREE.MeshStandardMaterial
+    mm.emissive.set(PALETTES[s.palette].ray)
+    damp(mm, 'emissiveIntensity', omega ? 3.2 : 0.6, 0.25, delta)
+  })
+  return (
+    <group>
+      {[0, 1, 2, 3, 4].map(i => <Node key={i} index={i} />)}
+      <mesh ref={core} position={[0, 0.4, 0]}>
+        <octahedronGeometry args={[0.6, 0]} />
+        <meshStandardMaterial roughness={0.15} metalness={0.9} emissiveIntensity={0.6} color="#120812" />
+      </mesh>
+      <ContactShadows position={[0, -0.6, 0]} opacity={0.55} scale={12} blur={2.4} far={4} frames={1} color="#07040a" />
+    </group>
+  )
+}
+```
+
+### F20 · `src/webgl/GhostSignal.tsx` — lógica de los 3 enigmas en 3D + panel
+```tsx
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { damp } from 'maath/easing'
+import { useUniverse, PALETTES } from '../state/universe'
+
+export function GhostSignal() {
+  const group = useRef<THREE.Group>(null)
+  const found = useUniverse(s => s.ghostFound)
+  useFrame((state, delta) => {
+    const g = group.current; if (!g) return
+    const s = useUniverse.getState()
+    const n = s.ghostFound.filter(Boolean).length
+    if (!s.reducedMotion) g.rotation.y -= delta * (0.2 + n * 0.25)
+    g.children.forEach((child, i) => {
+      const mesh = child as THREE.Mesh
+      const mm = mesh.material as THREE.MeshStandardMaterial
+      const lit = s.ghostFound[i]
+      mm.emissive.set(lit ? '#37e0ff' : PALETTES[s.palette].outside)
+      damp(mm, 'emissiveIntensity', lit ? 2.6 : 0.25, 0.2, delta)
+      const sc = lit ? 1.3 : 0.8
+      damp(mesh.scale, 'x', sc, 0.2, delta)
+      damp(mesh.scale, 'y', sc, 0.2, delta)
+      damp(mesh.scale, 'z', sc, 0.2, delta)
+      mesh.position.y = 2.6 + (s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime + i * 2.1) * 0.15)
+    })
+  })
+  return (
+    <group ref={group}>
+      {[0, 1, 2].map(i => {
+        const a = (i / 3) * Math.PI * 2 + 0.5
+        return (
+          <mesh key={i} position={[Math.cos(a) * 5.4, 2.6, Math.sin(a) * 5.4]}
+            onClick={(e) => { e.stopPropagation(); useUniverse.getState().setGhostOpen(true) }}>
+            <torusKnotGeometry args={[0.22, 0.07, 64, 8]} />
+            <meshStandardMaterial roughness={0.3} metalness={0.8} emissiveIntensity={0.25} color="#120812" />
+          </mesh>
+        )
+      })}
+    </group>
+  )
+}
+```
+
+### F21 · `src/webgl/PostFX.tsx`
+```tsx
+import { useRef } from 'react'
+import { EffectComposer, Bloom, GodRays, DepthOfField, ChromaticAberration, Noise, Vignette, HueSaturation, BrightnessContrast, SMAA } from '@react-three/postprocessing'
+import { BlendFunction } from 'postprocessing'
+import * as THREE from 'three'
+import { useUniverse, TIERS, PALETTES } from '../state/universe'
+
+export function PostFX({ sun }: { sun: React.RefObject<THREE.Mesh> }) {
+  const fx = useUniverse(s => s.fx)
+  const tier = useUniverse(s => s.tier)
+  const palette = useUniverse(s => s.palette)
+  const cfg = TIERS[tier]
+  const p = PALETTES[palette]
+  return (
+    <EffectComposer multisampling={0} enableNormalPass={false}>
+      <Bloom intensity={fx.bloom} luminanceThreshold={0.18} luminanceSmoothing={0.32} mipmapBlur radius={0.72} />
+      {cfg.godRays && sun.current ? (
+        <GodRays sun={sun} samples={cfg.samples} density={0.94} decay={0.93} weight={0.35} exposure={0.32} clampMax={1} blur blendFunction={BlendFunction.SCREEN} />
+      ) : <></>}
+      {cfg.dof ? <DepthOfField focusDistance={0.028} focalLength={0.05} bokehScale={fx.dof} height={480} /> : <></>}
+      <ChromaticAberration offset={[fx.aberration, fx.aberration * 0.6]} radialModulation modulationOffset={0.4} />
+      <HueSaturation hue={p.hue * 0.12} saturation={fx.saturation} />
+      <BrightnessContrast brightness={0.02} contrast={fx.contrast} />
+      <Noise opacity={fx.grain} blendFunction={BlendFunction.OVERLAY} />
+      <Vignette eskil={false} offset={0.22} darkness={fx.vignette} />
+      <SMAA />
+    </EffectComposer>
+  )
+}
+```
+> Si `GodRays`/`SMAA` dan error de tipos en esta versión, envolver con `React.createElement` y props tipadas como `any`; **no eliminar el efecto**. El sol es una malla emisiva central (`sunRef`) creada en `Scene`.
+
+### F22 · `src/webgl/AdaptiveQuality.tsx` — governor UHD 620
+```tsx
+import { useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useUniverse, TIERS, TIER_ORDER, type Tier } from '../state/universe'
+
+export function AdaptiveQuality() {
+  const setDpr = useThree(s => s.setDpr)
+  const ema = useRef(16)
+  const frames = useRef(0)
+  const good = useRef(0)
+  useFrame((_, delta) => {
+    const s = useUniverse.getState()
+    const ms = delta * 1000
+    ema.current = ema.current * 0.92 + ms * 0.08
+    frames.current++
+    if (frames.current % 45 !== 0) return
+    const dpr = TIERS[s.tier].dpr
+    setDpr(Math.min(window.devicePixelRatio, dpr))
+    if (s.quality !== 'auto') { good.current = 0; return }
+    if (s.isDragging) return // prohibido bajar calidad durante el drag
+    const idx = TIER_ORDER.indexOf(s.tier)
+    if (ema.current > 24 && idx > 0) {
+      s.setTier(TIER_ORDER[idx - 1] as Tier)
+      good.current = 0
+    } else if (ema.current < 13.5 && idx < 3) {
+      good.current++
+      if (good.current >= 4) { s.setTier(TIER_ORDER[idx + 1] as Tier); good.current = 0 }
+    } else good.current = 0
+  })
+  return null
+}
+```
+
+### F23 · `src/webgl/Exporter.tsx` + `src/webgl/DebugBridge.tsx`
+```tsx
+// Exporter.tsx
+import { useEffect } from 'react'
+import { useThree } from '@react-three/fiber'
+import { useUniverse } from '../state/universe'
+
+export const exporter = { capture: () => {} }
+export function Exporter() {
+  const gl = useThree(s => s.gl)
+  const scene = useThree(s => s.scene)
+  const camera = useThree(s => s.camera)
+  useEffect(() => {
+    exporter.capture = () => {
+      gl.render(scene, camera)
+      gl.domElement.toBlob((blob) => {
+        if (!blob) return
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = `belentani-galaxy-${Date.now()}.png`
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+        useUniverse.getState().toast('PNG · estado actual exportado', 'ok')
+      }, 'image/png')
+    }
+    return () => { exporter.capture = () => {} }
+  }, [gl, scene, camera])
+  return null
+}
+export function exportJSON() {
+  const s = useUniverse.getState()
+  const data = { galaxy: s.galaxy, sim: s.sim, fx: s.fx, cam: s.cam, palette: s.palette, tier: s.tier, chapter: s.chapter, pentada: s.pentada, ghostFound: s.ghostFound, omega: s.omega, lang: s.lang }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `belentani-universe-${Date.now()}.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  s.toast('JSON · universo exportado', 'ok')
+}
+```
+```tsx
+// DebugBridge.tsx — solo dev, puente de QA
+import { useEffect } from 'react'
+import { useUniverse } from '../state/universe'
+export function DebugBridge() {
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as any).__universe = useUniverse
+    ;(window as any).__debug = {
+      integrateAll: () => [0, 1, 2, 3, 4].forEach(i => useUniverse.getState().integrate(i)),
+      solveGhost: () => [0, 1, 2].forEach(i => useUniverse.getState().foundGhost(i)),
+      setChapter: (c: number) => useUniverse.getState().setChapter(c),
+      state: () => useUniverse.getState()
+    }
+  }, [])
+  return null
+}
+```
+
+### F24 · `src/webgl/Scene.tsx` — Canvas, luces dramáticas, sol, grid, bucle único con Lenis
+```tsx
+import { Suspense, useEffect, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import Lenis from 'lenis'
+import { useUniverse } from '../state/universe'
+import { GalaxyPoints } from './GalaxyPoints'
+import { GPGPUDust } from './GPGPUDust'
+import { StarNestBackground } from './StarNestBackground'
+import { CameraRig } from './CameraRig'
+import { Pentada } from './Pentada'
+import { GhostSignal } from './GhostSignal'
+import { PostFX } from './PostFX'
+import { AdaptiveQuality } from './AdaptiveQuality'
+import { Exporter } from './Exporter'
+import { DebugBridge } from './DebugBridge'
+import { audio } from '../audio/engine'
+
+export const lenisRef: { current: Lenis | null } = { current: null }
+
+function Loop() {
+  useFrame((_, delta) => {
+    lenisRef.current?.raf(performance.now())
+    audio.sample()
+  }, -100)
+  return null
+}
+function Sun({ sunRef }: { sunRef: React.RefObject<THREE.Mesh> }) {
+  useFrame((state) => {
+    const m = sunRef.current; if (!m) return
+    const s = useUniverse.getState()
+    const mm = m.material as THREE.MeshBasicMaterial
+    mm.color.set(s.omega ? '#37e0ff' : '#e01e37')
+    const sc = 0.5 + audio.level * 0.5 + (s.reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.8) * 0.05)
+    m.scale.setScalar(sc)
+  })
+  return (
+    <mesh ref={sunRef} position={[0, 0.4, 0]}>
+      <sphereGeometry args={[0.5, 24, 24]} />
+      <meshBasicMaterial color="#e01e37" toneMapped={false} />
+    </mesh>
+  )
+}
+function Grid() {
+  const grid = useUniverse(s => s.grid)
+  if (!grid) return null
+  return <gridHelper args={[40, 40, '#e01e37', '#2a1420']} position={[0, -0.62, 0]} />
+}
+function Lights() {
+  const key = useRef<THREE.PointLight>(null)
+  useFrame(() => {
+    const s = useUniverse.getState()
+    if (key.current) key.current.intensity = 26 + audio.level * 30 + (s.omega ? 18 : 0)
+  })
+  return (
+    <>
+      <ambientLight intensity={0.12} color="#3a2430" />
+      <pointLight ref={key} position={[0, 2, 0]} intensity={26} distance={30} decay={2} color="#e01e37" />
+      <pointLight position={[-8, 4, -6]} intensity={14} distance={26} decay={2} color="#37e0ff" />
+      <pointLight position={[7, -2, 6]} intensity={9} distance={22} decay={2} color="#ff6a3d" />
+    </>
+  )
+}
+export function Scene() {
+  const sunRef = useRef<THREE.Mesh>(null)
+  const setProgress = useUniverse(s => s.setProgress)
+  const setChapter = useUniverse(s => s.setChapter)
+  useEffect(() => {
+    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true })
+    lenisRef.current = lenis
+    lenis.on('scroll', ({ scroll, limit }: any) => {
+      const p = limit > 0 ? scroll / limit : 0
+      setProgress(p)
+      setChapter(Math.min(3, Math.floor(p * 4)))
+    })
+    return () => { lenis.destroy(); lenisRef.current = null }
+  }, [setProgress, setChapter])
+  return (
+    <Canvas
+      gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true, stencil: false }}
+      dpr={[1, 1.75]}
+      camera={{ position: [0, 7, 16], fov: 52, near: 0.1, far: 120 }}
+      onCreated={({ gl, scene }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping
+        gl.toneMappingExposure = 1.05
+        scene.fog = new THREE.FogExp2('#07040a', 0.016)
+        document.getElementById('boot')?.classList.add('done')
+      }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1 }}
+    >
+      <Suspense fallback={null}>
+        <Loop />
+        <AdaptiveQuality />
+        <StarNestBackground />
+        <Lights />
+        <Sun sunRef={sunRef} />
+        <GalaxyPoints />
+        <GPGPUDust />
+        <Pentada />
+        <GhostSignal />
+        <Grid />
+        <CameraRig />
+        <PostFX sun={sunRef} />
+        <Exporter />
+        <DebugBridge />
+      </Suspense>
+    </Canvas>
+  )
+}
+```
+
+### F25 · `src/ui/HUD.tsx` — nav fijo, mute maestro arriba, idiomas, progreso
+```tsx
+import { useEffect } from 'react'
+import { useUniverse, type Lang } from '../state/universe'
+import { LANGS, t } from '../i18n'
+import { lenisRef } from '../webgl/Scene'
+import { audio } from '../audio/engine'
+
+const NAV = ['genesis', 'traicion', 'divida', 'redencion']
+export function HUD() {
+  const lang = useUniverse(s => s.lang)
+  const chapter = useUniverse(s => s.chapter)
+  const progress = useUniverse(s => s.progress)
+  const audioEnabled = useUniverse(s => s.audioEnabled)
+  const audioStarted = useUniverse(s => s.audioStarted)
+  const omega = useUniverse(s => s.omega)
+  const setLang = useUniverse(s => s.setLang)
+  const setAudio = useUniverse(s => s.setAudio)
+
+  useEffect(() => {
+    const boot = () => { if (useUniverse.getState().audioEnabled) { audio.start().then(() => useUniverse.getState().setAudio(true, true)) } }
+    window.addEventListener('pointerdown', boot, { once: true })
+    window.addEventListener('keydown', boot, { once: true })
+    return () => { window.removeEventListener('pointerdown', boot); window.removeEventListener('keydown', boot) }
+  }, [])
+  useEffect(() => { if (audioStarted) audio.stinger(chapter) }, [chapter, audioStarted])
+  useEffect(() => { if (omega && audioStarted) audio.omega() }, [omega, audioStarted])
+
+  const toggleSound = async () => {
+    if (!audioStarted) { await audio.start(); setAudio(true, true); audio.setEnabled(true); return }
+    const next = !audioEnabled
+    audio.setEnabled(next); setAudio(next)
+  }
+  const jump = (i: number) => lenisRef.current?.scrollTo(`#ch-${i}`, { offset: -64, duration: 1.4 })
+  const soundLabel = !audioStarted ? t(lang, 'sound_start') : audioEnabled ? t(lang, 'sound_on') : t(lang, 'sound_off')
+
+  return (
+    <header className="mono" style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 'var(--nav-h)', zIndex: 50, display: 'flex', alignItems: 'center', gap: 18, padding: '0 20px', background: 'linear-gradient(180deg,rgba(7,4,10,.92),rgba(7,4,10,.55) 80%,transparent)', borderBottom: '1px solid var(--line)', backdropFilter: 'blur(10px)' }}>
+      <button onClick={() => jump(0)} style={{ fontWeight: 800, letterSpacing: '0.3em', fontSize: 15, background: 'var(--grad-blood)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+        BELENTANI{omega ? ' · OMEGA' : ''}
+      </button>
+      <nav style={{ display: 'flex', gap: 4, marginLeft: 8 }} aria-label="chapters">
+        {NAV.map((n, i) => (
+          <button key={n} onClick={() => jump(i)} aria-current={chapter === i}
+            style={{ padding: '6px 10px', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', color: chapter === i ? '#ffb020' : 'var(--ash)', borderBottom: chapter === i ? '2px solid var(--blood)' : '2px solid transparent', transition: 'color .25s' }}>
+            {t(lang, `nav_${n}`)}
+          </button>
+        ))}
+      </nav>
+      <div style={{ flex: 1 }} />
+      <div aria-hidden style={{ width: 120, height: 3, background: 'var(--abyss)', borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ width: `${progress * 100}%`, height: '100%', background: 'var(--grad-signal)', transition: 'width .1s linear' }} />
+      </div>
+      <select value={lang} onChange={e => setLang(e.target.value as Lang)} aria-label="language"
+        style={{ background: 'var(--abyss)', border: '1px solid var(--line)', borderRadius: 6, padding: '5px 8px', fontSize: 11, letterSpacing: '0.1em' }}>
+        {LANGS.map(l => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+      </select>
+      <button onClick={toggleSound} aria-pressed={audioEnabled && audioStarted}
+        style={{ padding: '7px 12px', fontSize: 11, letterSpacing: '0.14em', borderRadius: 6, border: `1px solid ${audioEnabled && audioStarted ? 'var(--ok)' : 'var(--line)'}`, color: audioEnabled && audioStarted ? 'var(--ok)' : 'var(--ash)', background: 'var(--abyss)', whiteSpace: 'nowrap' }}>
+        {soundLabel}
+      </button>
+    </header>
+  )
+}
+```
+
+### F26 · `src/ui/ControlDeck.tsx` — 16+ controles en vivo, permanentes
+```tsx
+import { useUniverse, PALETTES, type PaletteId, type Quality } from '../state/universe'
+import { t } from '../i18n'
+import { exporter, exportJSON } from '../webgl/Exporter'
+
+function Slider({ label, value, min, max, step, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
+  return (
+    <label className="mono" style={{ display: 'grid', gridTemplateColumns: '86px 1fr 52px', alignItems: 'center', gap: 8, fontSize: 10, letterSpacing: '0.08em' }}>
+      <span style={{ color: 'var(--ash)', textTransform: 'uppercase' }}>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(parseFloat(e.target.value))}
+        style={{ width: '100%', accentColor: '#e01e37', height: 18 }} />
+      <span style={{ color: '#ffb020', textAlign: 'right' }}>{fmt ? fmt(value) : value.toFixed(2)}</span>
+    </label>
+  )
+}
+function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} aria-pressed={on} className="mono"
+      style={{ padding: '6px 8px', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', borderRadius: 6, border: `1px solid ${on ? 'var(--ok)' : 'var(--line)'}`, color: on ? 'var(--ok)' : 'var(--ash)', background: on ? 'rgba(61,220,132,.08)' : 'var(--abyss)' }}>
+      {label} {on ? '●' : '○'}
+    </button>
+  )
+}
+const btn: React.CSSProperties = { padding: '8px 10px', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--abyss)', color: 'var(--bone)' }
+export function ControlDeck() {
+  const s = useUniverse()
+  const lang = s.lang
+  return (
+    <aside className="mono" aria-label={t(lang, 'deck')}
+      style={{ position: 'fixed', right: 12, top: 'calc(var(--nav-h) + 12px)', bottom: 12, width: 300, zIndex: 40, display: 'flex', flexDirection: 'column', gap: 9, padding: 14, background: 'var(--overlay)', border: '1px solid var(--line)', borderRadius: 12, backdropFilter: 'blur(14px)', overflowY: 'auto', boxShadow: '0 0 40px rgba(224,30,55,.12)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+        <strong style={{ fontSize: 11, letterSpacing: '0.3em', background: 'var(--grad-blood)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{t(lang, 'deck')}</strong>
+        <span style={{ fontSize: 9, color: 'var(--ash)' }}>{s.tier.toUpperCase()} · {Math.round(s.galaxy.count / 1000)}k</span>
+      </div>
+      <Slider label={t(lang, 'particles')} value={s.galaxy.count} min={10000} max={200000} step={5000} onChange={v => s.setGalaxy({ count: v })} fmt={v => `${Math.round(v / 1000)}k`} />
+      <Slider label={t(lang, 'branches')} value={s.galaxy.branches} min={2} max={9} step={1} onChange={v => s.setGalaxy({ branches: v })} fmt={v => `${v}`} />
+      <Slider label={t(lang, 'spin')} value={s.galaxy.spin} min={-3} max={3} step={0.05} onChange={v => s.setGalaxy({ spin: v })} />
+      <Slider label={t(lang, 'radius')} value={s.galaxy.radius} min={3} max={14} step={0.1} onChange={v => s.setGalaxy({ radius: v })} />
+      <Slider label={t(lang, 'chaos')} value={s.galaxy.randomness} min={0} max={1.2} step={0.01} onChange={v => s.setGalaxy({ randomness: v })} />
+      <Slider label={t(lang, 'size')} value={s.galaxy.size} min={6} max={60} step={1} onChange={v => s.setGalaxy({ size: v })} fmt={v => `${v}`} />
+      <Slider label={t(lang, 'twinkle')} value={s.galaxy.twinkle} min={0} max={1} step={0.01} onChange={v => s.setGalaxy({ twinkle: v })} />
+      <Slider label={t(lang, 'curl')} value={s.sim.curl} min={0} max={3} step={0.01} onChange={v => s.setSim({ curl: v })} />
+      <Slider label={t(lang, 'simspeed')} value={s.sim.speed} min={0} max={2.5} step={0.01} onChange={v => s.setSim({ speed: v })} />
+      <Slider label={t(lang, 'bloom')} value={s.fx.bloom} min={0} max={3} step={0.01} onChange={v => s.setFx({ bloom: v })} />
+      <Slider label={t(lang, 'godrays')} value={s.fx.godRays} min={0} max={2} step={0.01} onChange={v => s.setFx({ godRays: v })} />
+      <Slider label={t(lang, 'dof')} value={s.fx.dof} min={0} max={6} step={0.1} onChange={v => s.setFx({ dof: v })} />
+      <Slider label={t(lang, 'aberration')} value={s.fx.aberration} min={0} max={0.006} step={0.0001} onChange={v => s.setFx({ aberration: v })} fmt={v => v.toFixed(4)} />
+      <Slider label={t(lang, 'grain')} value={s.fx.grain} min={0} max={0.5} step={0.01} onChange={v => s.setFx({ grain: v })} />
+      <Slider label={t(lang, 'drift')} value={s.cam.drift} min={0} max={1} step={0.01} onChange={v => s.setCam({ drift: v })} />
+      <label className="mono" style={{ display: 'grid', gridTemplateColumns: '86px 1fr', gap: 8, fontSize: 10, alignItems: 'center' }}>
+        <span style={{ color: 'var(--ash)', textTransform: 'uppercase' }}>{t(lang, 'palette')}</span>
+        <select value={s.palette} onChange={e => s.setPalette(e.target.value as PaletteId)} style={{ background: 'var(--abyss)', border: '1px solid var(--line)', borderRadius: 6, padding: '5px 6px', fontSize: 10 }}>
+          {(Object.keys(PALETTES) as PaletteId[]).map(p => <option key={p} value={p}>{PALETTES[p].label}</option>)}
+        </select>
+      </label>
+      <label className="mono" style={{ display: 'grid', gridTemplateColumns: '86px 1fr', gap: 8, fontSize: 10, alignItems: 'center' }}>
+        <span style={{ color: 'var(--ash)', textTransform: 'uppercase' }}>{t(lang, 'quality')}</span>
+        <select value={s.quality} onChange={e => s.setQuality(e.target.value as Quality)} style={{ background: 'var(--abyss)', border: '1px solid var(--line)', borderRadius: 6, padding: '5px 6px', fontSize: 10 }}>
+          {(['auto', 'ultra', 'high', 'balanced', 'low'] as Quality[]).map(q => <option key={q} value={q}>{q.toUpperCase()}</option>)}
+        </select>
+      </label>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <Toggle label={t(lang, 'grid')} on={s.grid} onClick={s.toggleGrid} />
+        <Toggle label={t(lang, 'ghosted')} on={s.ghosted} onClick={s.toggleGhosted} />
+        <Toggle label={t(lang, 'autoorbit')} on={s.cam.autoOrbit} onClick={() => s.setCam({ autoOrbit: !s.cam.autoOrbit })} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 2 }}>
+        <button style={btn} onClick={s.reset}>{t(lang, 'reset')}</button>
+        <button style={{ ...btn, borderColor: 'var(--warn)', color: 'var(--warn)' }} onClick={s.randomize}>{t(lang, 'random')}</button>
+        <button style={{ ...btn, borderColor: 'var(--signal)', color: 'var(--signal)' }} onClick={() => exporter.capture()}>{t(lang, 'export_png')}</button>
+        <button style={{ ...btn, borderColor: 'var(--info)', color: 'var(--info)' }} onClick={exportJSON}>{t(lang, 'export_json')}</button>
+      </div>
+      <p style={{ fontSize: 9, color: 'var(--ash)', lineHeight: 1.5, marginTop: 2 }}>{t(lang, 'hint')}</p>
+    </aside>
+  )
+}
+```
+
+### F27 · `src/ui/Chapters.tsx` + `src/ui/Doors.tsx` + `src/ui/GhostPanel.tsx` + `src/ui/Toasts.tsx`
+```tsx
+// Chapters.tsx
+import { useEffect, useRef } from 'react'
+import { useUniverse } from '../state/universe'
+import { t, GLYPHS, GLYPH_ORDER } from '../i18n'
+
+export function Chapters() {
+  const lang = useUniverse(s => s.lang)
+  const chapter = useUniverse(s => s.chapter)
+  const refs = useRef<(HTMLElement | null)[]>([])
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed') })
+    }, { threshold: 0.25 })
+    refs.current.forEach(el => el && io.observe(el))
+    return () => io.disconnect()
+  }, [])
+  return (
+    <main style={{ position: 'relative', zIndex: 10, pointerEvents: 'none' }}>
+      {[0, 1, 2, 3].map(i => (
+        <section key={i} id={`ch-${i}`} ref={el => { refs.current[i] = el }}
+          style={{ minHeight: '115vh', display: 'flex', alignItems: 'center', padding: 'calc(var(--nav-h) + 40px) 340px 40px 6vw', scrollMarginTop: 'var(--nav-h)' }}>
+          <div className="chapter-copy" style={{ maxWidth: 560, opacity: 0, transform: 'translateY(36px)', transition: 'opacity .9s ease, transform .9s cubic-bezier(.16,1,.3,1)' }}>
+            <p className="mono" style={{ fontSize: 11, letterSpacing: '0.4em', color: chapter === i ? '#ffb020' : 'var(--blood)', marginBottom: 14 }}>
+              ACT 0{i + 1} {i === 1 && `· ${GLYPHS[GLYPH_ORDER[0]]}${GLYPHS[GLYPH_ORDER[1]]}${GLYPHS[GLYPH_ORDER[2]]}${GLYPHS[GLYPH_ORDER[3]]}${GLYPHS[GLYPH_ORDER[4]]}`}
+            </p>
+            <h2 style={{ fontSize: 'clamp(40px,7vw,88px)', fontWeight: 800, lineHeight: 0.95, letterSpacing: '-0.02em', background: i % 2 ? 'var(--grad-signal)' : 'var(--grad-blood)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', marginBottom: 20 }}>
+              {t(lang, `ch${i}_t`)}
+            </h2>
+            <p style={{ fontSize: 17, lineHeight: 1.7, color: 'var(--bone)', textShadow: '0 2px 20px rgba(7,4,10,.9)' }}>{t(lang, `ch${i}_b`)}</p>
+          </div>
+        </section>
+      ))}
+      <style>{`.revealed .chapter-copy{opacity:1!important;transform:none!important}@media(max-width:900px){section{padding:calc(var(--nav-h) + 24px) 20px 220px 20px!important}}`}</style>
+      <Doors />
+    </main>
+  )
+}
+```
+```tsx
+// Doors.tsx
+import { useUniverse } from '../state/universe'
+import { t } from '../i18n'
+const DOORS = [
+  { key: 'door_judas', href: 'https://judas-experience-13898.buildaispace.app', glyph: '𓂀' },
+  { key: 'door_music', href: 'https://open.spotify.com/artist/2bU5Ir70YHHuUnq2f3WCYl', glyph: '𓋹' },
+  { key: 'door_ai', href: 'https://belentani.es', glyph: '𓆃' },
+  { key: 'door_academy', href: 'https://belentani.es', glyph: '𓇳' },
+  { key: 'door_archive', href: 'https://belentani.es', glyph: '𓊽' }
+]
+export function Doors() {
+  const lang = useUniverse(s => s.lang)
+  return (
+    <section style={{ minHeight: '80vh', display: 'grid', placeItems: 'center', padding: '60px 340px 120px 6vw', pointerEvents: 'auto' }}>
+      <div style={{ width: '100%', maxWidth: 720 }}>
+        <h3 className="mono" style={{ fontSize: 12, letterSpacing: '0.4em', color: 'var(--blood)', marginBottom: 8 }}>{t(lang, 'doors')}</h3>
+        <p className="mono" style={{ fontSize: 10, color: 'var(--ash)', marginBottom: 24 }}>{t(lang, 'door_note')}</p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {DOORS.map(d => (
+            <a key={d.key} href={d.href} target="_blank" rel="noreferrer"
+              style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '18px 20px', background: 'var(--overlay)', border: '1px solid var(--line)', borderRadius: 12, backdropFilter: 'blur(12px)', transition: 'border-color .25s, transform .25s' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--ember)'; (e.currentTarget as HTMLElement).style.transform = 'translateX(6px)' }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--line)'; (e.currentTarget as HTMLElement).style.transform = 'none' }}>
+              <span style={{ fontSize: 26, color: 'var(--ember)' }}>{d.glyph}</span>
+              <span style={{ fontWeight: 700, letterSpacing: '0.06em' }}>{t(lang, d.key)}</span>
+              <span style={{ marginLeft: 'auto', color: 'var(--ash)' }}>↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+```
+```tsx
+// GhostPanel.tsx
+import { useEffect, useRef, useState } from 'react'
+import { useUniverse } from '../state/universe'
+import { t, GLYPHS, GLYPH_ORDER, FREQ_TARGET } from '../i18n'
+import { audio } from '../audio/engine'
+
+export function GhostPanel() {
+  const s = useUniverse()
+  const lang = s.lang
+  const [freq, setFreq] = useState(100)
+  const [seq, setSeq] = useState<number[]>([])
+  const [hold, setHold] = useState(0)
+  const holding = useRef(false)
+  const raf = useRef(0)
+  useEffect(() => {
+    if (Math.abs(freq - FREQ_TARGET) < 0.06 && !s.ghostFound[0]) { s.foundGhost(0); audio.glitch() }
+  }, [freq])
+  useEffect(() => {
+    const tick = () => {
+      if (holding.current) {
+        setHold(h => {
+          const n = Math.min(1, h + 0.012)
+          if (n >= 1 && !useUniverse.getState().ghostFound[2]) { useUniverse.getState().foundGhost(2); audio.glitch() }
+          return n
+        })
+      }
+      raf.current = requestAnimationFrame(tick)
+    }
+    if (s.ghostOpen) raf.current = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf.current)
+  }, [s.ghostOpen])
+  const pressGlyph = (i: number) => {
+    if (s.ghostFound[1]) return
+    const next = [...seq, i]
+    const ok = GLYPH_ORDER.slice(0, next.length).every((v, k) => v === next[k])
+    if (!ok) { setSeq([]); audio.glitch(); return }
+    setSeq(next)
+    audio.pluck()
+    if (next.length === 5) s.foundGhost(1)
+  }
+  if (!s.ghostOpen) {
+    return (
+      <button onClick={() => s.setGhostOpen(true)} className="mono"
+        style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 45, padding: '10px 14px', fontSize: 10, letterSpacing: '0.2em', borderRadius: 8, border: '1px solid var(--signal)', color: 'var(--signal)', background: 'var(--overlay)', backdropFilter: 'blur(10px)' }}>
+        ◇ {t(lang, 'ghost_open')} · {s.ghostFound.filter(Boolean).length}/3
+      </button>
+    )
+  }
+  return (
+    <div className="mono" role="dialog" aria-label={t(lang, 'ghost')}
+      style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 45, width: 320, maxWidth: 'calc(100vw - 32px)', padding: 16, background: 'var(--overlay)', border: '1px solid var(--signal)', borderRadius: 12, backdropFilter: 'blur(14px)', display: 'grid', gap: 14, boxShadow: '0 0 40px rgba(55,224,255,.15)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <strong style={{ fontSize: 11, letterSpacing: '0.3em', color: 'var(--signal)' }}>{t(lang, 'ghost')}</strong>
+        <button onClick={() => s.setGhostOpen(false)} aria-label="close" style={{ color: 'var(--ash)', fontSize: 14 }}>✕</button>
+      </div>
+      <p style={{ fontSize: 9, color: 'var(--ash)' }}>{t(lang, 'ghost_hint')}</p>
+      <div>
+        <p style={{ fontSize: 10, color: s.ghostFound[0] ? 'var(--ok)' : 'var(--bone)', marginBottom: 4 }}>01 · {t(lang, 'ghost_freq')} {s.ghostFound[0] && '◆'}</p>
+        <p style={{ fontSize: 9, color: 'var(--ash)', marginBottom: 6 }}>{t(lang, 'ghost_freq_hint')}</p>
+        <input type="range" min={80} max={200} step={0.01} value={freq} onChange={e => setFreq(parseFloat(e.target.value))} disabled={s.ghostFound[0]} style={{ width: '100%', accentColor: '#37e0ff' }} />
+        <p style={{ fontSize: 10, color: 'var(--signal)', textAlign: 'right' }}>{freq.toFixed(2)} MHz</p>
+      </div>
+      <div>
+        <p style={{ fontSize: 10, color: s.ghostFound[1] ? 'var(--ok)' : 'var(--bone)', marginBottom: 4 }}>02 · {t(lang, 'ghost_seq')} {s.ghostFound[1] && '◆'}</p>
+        <p style={{ fontSize: 9, color: 'var(--ash)', marginBottom: 6 }}>{t(lang, 'ghost_seq_hint')}</p>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {GLYPHS.map((g, i) => (
+            <button key={i} onClick={() => pressGlyph(i)} disabled={s.ghostFound[1]}
+              style={{ flex: 1, padding: '8px 0', fontSize: 18, borderRadius: 6, border: `1px solid ${seq.includes(i) ? 'var(--ok)' : 'var(--line)'}`, background: 'var(--abyss)', color: seq.includes(i) ? 'var(--ok)' : 'var(--bone)' }}>
+              {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p style={{ fontSize: 10, color: s.ghostFound[2] ? 'var(--ok)' : 'var(--bone)', marginBottom: 4 }}>03 · {t(lang, 'ghost_hold')} {s.ghostFound[2] && '◆'}</p>
+        <p style={{ fontSize: 9, color: 'var(--ash)', marginBottom: 6 }}>{t(lang, 'ghost_hold_hint')}</p>
+        <button
+          onPointerDown={() => { holding.current = true }} onPointerUp={() => { holding.current = false }} onPointerLeave={() => { holding.current = false }}
+          disabled={s.ghostFound[2]}
+          style={{ width: '100%', padding: '10px 0', fontSize: 10, letterSpacing: '0.25em', borderRadius: 6, border: '1px solid var(--signal)', background: `linear-gradient(90deg,rgba(55,224,255,.25) ${hold * 100}%,var(--abyss) ${hold * 100}%)`, color: 'var(--signal)' }}>
+          {s.ghostFound[2] ? t(lang, 'ghost_done') : `${t(lang, 'hold')} · ${Math.round(hold * 100)}%`}
+        </button>
+      </div>
+    </div>
+  )
+}
+```
+```tsx
+// Toasts.tsx
+import { useUniverse } from '../state/universe'
+const TONE = { ok: 'var(--ok)', info: 'var(--info)', warn: 'var(--warn)' }
+export function Toasts() {
+  const toasts = useUniverse(s => s.toasts)
+  const dismiss = useUniverse(s => s.dismissToast)
+  return (
+    <div className="mono" style={{ position: 'fixed', top: 'calc(var(--nav-h) + 12px)', left: '50%', transform: 'translateX(-50%)', zIndex: 70, display: 'grid', gap: 8, pointerEvents: 'none' }}>
+      {toasts.map(t => (
+        <button key={t.id} onClick={() => dismiss(t.id)}
+          style={{ pointerEvents: 'auto', padding: '10px 16px', fontSize: 10, letterSpacing: '0.15em', borderRadius: 8, border: `1px solid ${TONE[t.tone]}`, color: TONE[t.tone], background: 'var(--overlay)', backdropFilter: 'blur(12px)', boxShadow: `0 0 24px ${TONE[t.tone]}22`, animation: 'toastIn .4s cubic-bezier(.16,1,.3,1)' }}>
+          {t.text}
+        </button>
+      ))}
+      <style>{`@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}`}</style>
+    </div>
+  )
+}
+```
+
+### F28 · `src/fallback/Starfield2D.tsx` — fallback completo, mismos controles
+```tsx
+import { useEffect, useRef } from 'react'
+import { useUniverse, PALETTES, effectiveGalaxyCount } from '../state/universe'
+
+export function Starfield2D() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    const ctx = canvas.getContext('2d')!
+    let w = 0, h = 0, raf = 0, rot = 0, dragging = false, lx = 0
+    const stars = Array.from({ length: 4000 }, () => ({ r: Math.random(), a: Math.random() * Math.PI * 2, s: 0.4 + Math.random() * 1.4, seed: Math.random() }))
+    const resize = () => { w = canvas.width = innerWidth * Math.min(devicePixelRatio, 1.5); h = canvas.height = innerHeight * Math.min(devicePixelRatio, 1.5) }
+    resize(); addEventListener('resize', resize)
+    const down = (e: PointerEvent) => { dragging = true; lx = e.clientX; useUniverse.getState().setDragging(true) }
+    const move = (e: PointerEvent) => { if (dragging) { rot += (e.clientX - lx) * 0.004; lx = e.clientX } }
+    const up = () => { dragging = false; useUniverse.getState().setDragging(false) }
+    canvas.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up)
+    const draw = (t: number) => {
+      const s = useUniverse.getState()
+      const p = PALETTES[s.palette]
+      ctx.fillStyle = '#07040a'; ctx.fillRect(0, 0, w, h)
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42
+      const n = Math.min(stars.length, Math.round(effectiveGalaxyCount(s) / 30))
+      if (!s.reducedMotion) rot += 0.0006 * s.galaxy.spin
+      for (let i = 0; i < n; i++) {
+        const st = stars[i]
+        const branch = ((i % s.galaxy.branches) / s.galaxy.branches) * Math.PI * 2
+        const a = branch + st.r * s.galaxy.spin * 3 + rot + st.a * s.galaxy.randomness
+        const rr = st.r * R
+        const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55
+        const tw = s.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(t * 0.002 + st.seed * 40)
+        ctx.fillStyle = st.r < 0.4 ? p.inside : p.outside
+        ctx.globalAlpha = tw * (1 - st.r * 0.5) * (s.ghosted ? 0.4 : 1)
+        ctx.beginPath(); ctx.arc(x, y, st.s * s.galaxy.size * 0.06, 0, Math.PI * 2); ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      raf = requestAnimationFrame(draw)
+    }
+    raf = requestAnimationFrame(draw)
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); canvas.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up) }
+  }, [])
+  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, zIndex: 1, width: '100vw', height: '100vh' }} aria-label="starfield 2d" />
+}
+```
+
+### F29 · `src/App.tsx` + `src/main.tsx`
+```tsx
+// App.tsx
+import { useEffect, useState } from 'react'
+import { useUniverse } from './state/universe'
+import { Scene } from './webgl/Scene'
+import { Starfield2D } from './fallback/Starfield2D'
+import { HUD } from './ui/HUD'
+import { ControlDeck } from './ui/ControlDeck'
+import { Chapters } from './ui/Chapters'
+import { GhostPanel } from './ui/GhostPanel'
+import { Toasts } from './ui/Toasts'
+import { t } from './i18n'
+
+function detectWebGL2(): boolean {
+  try { const c = document.createElement('canvas'); return !!c.getContext('webgl2') } catch { return false }
+}
+export default function App() {
+  const [webgl] = useState(detectWebGL2)
+  const setWebgl = useUniverse(s => s.setWebgl)
+  const setReducedMotion = useUniverse(s => s.setReducedMotion)
+  const lang = useUniverse(s => s.lang)
+  const fallback = useUniverse(s => !s.webgl)
+  useEffect(() => {
+    setWebgl(webgl)
+    document.documentElement.lang = lang
+    const mq = matchMedia('(prefers-reduced-motion: reduce)')
+    const apply = () => setReducedMotion(mq.matches)
+    apply(); mq.addEventListener('change', apply)
+    if (!webgl) useUniverse.getState().toast(t(lang, 'fallback'), 'warn')
+    return () => mq.removeEventListener('change', apply)
+  }, [webgl])
+  const use2D = !webgl || fallback
+  return (
+    <div className="grain">
+      <div className="aurora" />
+      {use2D ? <Starfield2D /> : <Scene />}
+      <HUD />
+      <Chapters />
+      <ControlDeck />
+      <GhostPanel />
+      <Toasts />
+    </div>
+  )
+}
+```
+```tsx
+// main.tsx
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './styles/tokens.css'
+createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+```
+> **StrictMode**: todos los `useEffect` de simulación/audio/lenis tienen cleanup simétrico; verificar que el doble-mount de dev no duplica loops ni contextos de audio. Si `GPUComputationRenderer` se inicializa dos veces, el cleanup del primero debe disposing completo antes del segundo init.
+
+### F30 · `public/poster.svg`
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#e01e37" stop-opacity=".5"/>
+      <stop offset="45%" stop-color="#120812"/>
+      <stop offset="100%" stop-color="#07040a"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g)"/>
+  <g fill="#f4ece6">
+    <circle cx="600" cy="380" r="3"/><circle cx="520" cy="330" r="1.6"/><circle cx="700" cy="420" r="2"/>
+    <circle cx="450" cy="430" r="1.4"/><circle cx="780" cy="330" r="1.8"/><circle cx="640" cy="280" r="1.2"/>
+  </g>
+  <text x="600" y="620" text-anchor="middle" font-family="monospace" font-size="42" letter-spacing="14" fill="#f4ece6">BELENTANI</text>
+  <text x="600" y="660" text-anchor="middle" font-family="monospace" font-size="14" letter-spacing="6" fill="#e01e37">UMA GALÁXIA QUE SE PERCORRE</text>
+</svg>
+```
+
+### F31 · `playwright.config.ts` + `tests/smoke.spec.ts`
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test'
+export default defineConfig({
+  testDir: './tests', timeout: 60000, retries: 1,
+  use: { baseURL: 'http://localhost:5173', headless: true, viewport: { width: 1440, height: 900 } },
+  webServer: { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true, timeout: 60000 }
+})
+```
+```ts
+// tests/smoke.spec.ts
+import { test, expect } from '@playwright/test'
+
+test('core loop: render, orbit, controls, chapters, pentada, ghost, export, resize', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('pageerror', e => errors.push(String(e)))
+  await page.goto('/')
+  await page.waitForSelector('canvas', { timeout: 20000 })
+  await expect(page.locator('header')).toContainText('BELENTANI')
+  // orbit drag
+  const canvas = page.locator('canvas').first()
+  const box = await canvas.boundingBox()
+  await page.mouse.move(box!.x + 400, box!.y + 400)
+  await page.mouse.down(); await page.mouse.move(box!.x + 560, box!.y + 360, { steps: 12 }); await page.mouse.up()
+  // shift+wheel zoom
+  await page.keyboard.down('Shift'); await page.mouse.wheel(0, -240); await page.keyboard.up('Shift')
+  // control en vivo
+  const spin = page.locator('input[type=range]').nth(2)
+  await spin.fill('2.4')
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().galaxy.spin)).toBe(2.4)
+  // paleta y calidad
+  await page.selectOption('select >> nth=1', 'genesis')
+  await page.selectOption('select >> nth=2', 'low')
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().tier)).toBe('low')
+  // capítulos
+  await page.evaluate(() => (window as any).__debug.setChapter(2))
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().chapter)).toBe(2)
+  // pentada completa
+  await page.evaluate(() => (window as any).__debug.integrateAll())
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().omega)).toBe(true)
+  // ghost completo
+  await page.evaluate(() => (window as any).__debug.solveGhost())
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().ghostFound.every(Boolean))).toBe(true)
+  // export JSON (descarga real)
+  const dl = page.waitForEvent('download')
+  await page.getByRole('button', { name: /export json/i }).click()
+  expect((await dl).suggestedFilename()).toMatch(/belentani-universe-.*\.json/)
+  // mute maestro
+  await page.getByRole('button', { name: /som|sonido|sound|so/i }).first().click()
+  // resize mobile
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(600)
+  await expect(page.locator('canvas').first()).toBeVisible()
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+  // fps sample
+  const fps = await page.evaluate(() => new Promise<number>(res => {
+    let n = 0; const t0 = performance.now()
+    const loop = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(loop); else res(n / 2) }
+    requestAnimationFrame(loop)
+  }))
+  expect(fps).toBeGreaterThan(10)
+  expect(errors.filter(e => !e.includes('WebGL'))).toEqual([])
+})
+
+test('reduced motion: sin deriva, contenido legible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.waitForSelector('canvas')
+  await expect.poll(() => page.evaluate(() => (window as any).__universe.getState().reducedMotion)).toBe(true)
+  await expect(page.locator('#ch-0 h2')).toBeVisible()
+})
+```
+
+---
+
+## 5 · ORQUESTRA DE EJECUCIÓN (fases, en orden, cada una completa antes de expandir)
+
+1. **Scaffold**: `npm create vite@5` manual → escribir F01–F04, `npm install` local. Verificar `npm run dev` abre sin errores.
+2. **Lenguaje compartido**: F05 tokens + F05 state + F06 i18n. Verificar persistencia PT/ES/EN/CA y paleta en localStorage.
+3. **Shaders**: F07–F13 completos. Compilar cada material aislado; cero errores de compilación GLSL en consola.
+4. **Core render**: F14 audio + F15 Galaxy + F16 GPGPU + F17 StarNest + F24 Scene. Verificar canvas visible, partículas renders, sim ping-pong activo, un solo bucle.
+5. **Cámara + scroll**: F18 CameraRig + Lenis en Loop. Drag orbita con damping, shift+wheel zoom, rueda recorre capítulos, anclas caen bajo nav.
+6. **Interacción narrativa**: F19 Pentada + F20 Ghost + F27 UI. Pentada 5/5 → OMEGA; Ghost 3/3 → OMEGA; stingers/plucks/glitch ligados a eventos visibles; mute maestro corta todo.
+7. **Post-FX + governor**: F21 + F22. Bloom/godrays/dof/aberración/grano/vignette/grade activos por tier; governor baja/sube tiers sin tocar calidad durante drag.
+8. **Control Deck + export**: F26 + F23. Los 16 controles aplican en vivo; PNG y JSON descargan el estado actual.
+9. **Fallback + accesibilidad**: F28 + reduced-motion + focus visible + scrollbars propias + mobile sin overflow.
+10. **QA duro**: F31. `npm run build` limpio, `npm test` verde. Reparar todo fallo y re-ejecutar el flujo afectado. Repetir interacción 20× (drag, capítulos, pentada, ghost, export) verificando que no se duplican loops/listeners/contextos.
+11. **Refinamiento final**: si el resultado funciona pero se ve ordinario, una pasada enfocada a la mayor debilidad (densidad de partículas, drama de luz, ritmo de cámara o profundidad del grano) antes de entregar.
+
+**Comandos:**
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # tsc -b && vite build, cero errores
+npm run preview
+npx playwright install chromium
+npm test           # smoke completo, verde
+```
+
+---
+
+## 6 · CRITERIOS DE ACEPTACIÓN (todos obligatorios, verificables)
+
+- [ ] Canvas WebGL2 renderiza galaxia + polvo GPGPU + fondo raymarched desde el primer frame; boot overlay desaparece.
+- [ ] Drag orbita con damping fluido **a la calidad completa con la que abre la escena**; shift+wheel zoom; rueda recorre; pinch mobile.
+- [ ] Governor: ≥30 fps sostenidos en `balanced` en UHD 620 (o equivalente headless), DPR ≤1.75, nunca baja calidad durante drag.
+- [ ] 16+ controles del Deck aplican en vivo sin recargar; reset/randomize/export PNG/JSON funcionan; JSON refleja el estado exacto.
+- [ ] 4 capítulos navegables desde nav fijo; anclas caen bajo `--nav-h`; estado de capítulo activo correcto; paleta cambia por capítulo.
+- [ ] Pentada 5/5 → OMEGA (cámara se acerca, grade cambia, toast, acorde). Ghost 3/3 → OMEGA independiente. Repetible sin corrupciones.
+- [ ] Audio: drone + stingers/pluck/glitch/omega ligados a eventos visibles; mute maestro arriba corta todo en una acción; estado visible; arranca tras primer gesto (política autoplay).
+- [ ] i18n PT>ES>EN+CA completo y persistido; `document.documentElement.lang` sincronizado.
+- [ ] Sin WebGL2 → Starfield2D con los mismos controles; reduced-motion → estático legible; sin JS → póster.
+- [ ] Scrollbars del artefacto en todos los paneles; grano/aurora/mesh gradients; foco visible; contraste legible.
+- [ ] Mobile 390×844 y desktop 1440×900: sin overflow horizontal, sin solapes, controles alcanzables, canvas correctamente dimensionado en resize.
+- [ ] `npm run build` y `npm test` verdes; cero errores de consola; 20× interacción repetida sin loops/listeners/timers duplicados; dispose completo en unmount y rebuild de sim.
+- [ ] Offline-first: cero peticiones a CDN/fuentes remotas en runtime.
+
+**Ejecutar hasta que todos los criterios pasen. No entregar hasta entonces.**
