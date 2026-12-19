@@ -28,6 +28,13 @@ export default defineConfig(() => {
         },
       },
     ],
+    // BELENTANI SHIELD: keep source maps out of production builds.
+    build: {
+      sourcemap: false,
+      minify: true,
+      cssCodeSplit: true,
+      assetsInlineLimit: 0,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
