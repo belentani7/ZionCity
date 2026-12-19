@@ -1,0 +1,56 @@
+.zion-intro-invite {
+  position: fixed;
+  z-index: 10000;
+  right: max(16px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+  max-width: calc(100vw - 32px);
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  color: #fff;
+  background: rgba(8, 3, 5, .76);
+  backdrop-filter: blur(12px);
+  border-left: 1px solid rgba(255, 65, 81, .55);
+  font: 400 12px/1.5 system-ui, sans-serif;
+  letter-spacing: .035em;
+}
+.zion-intro-actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+.zion-intro-invite button, .zion-intro-controls button {
+  appearance: none; border: 0; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+  min-height: 44px; padding: 0 3px; text-shadow: 0 1px 5px #000;
+}
+.zion-intro-invite button:not(.zion-intro-enter) { color: #d3bfc3; }
+.zion-intro-enter { font-weight: 500 !important; color: #fff !important; }
+.zion-intro-film {
+  position: fixed; inset: 0; margin: 0;
+  width: 100%; height: 100vh; height: 100dvh;
+  max-width: none; max-height: none; padding: 0; border: 0;
+  overflow: hidden; background: #000; color: #fff;
+}
+.zion-intro-film:not([open]) { display: none; }
+.zion-intro-film::backdrop { background: #000; }
+.zion-intro-film:fullscreen { width: 100%; height: 100%; }
+.zion-intro-film video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; display: block;
+  background: #000; pointer-events: none;
+}
+.zion-intro-controls {
+  position: absolute; z-index: 1;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex; gap: 19px; align-items: center;
+  font: 400 11px/1.5 system-ui, sans-serif;
+  letter-spacing: .10em;
+  color: #fff;
+  background: rgba(0,0,0,.24);
+  padding: 0 7px;
+  animation: zion-intro-breathe 3.6s ease-in-out infinite;
+}
+.zion-intro-controls:hover, .zion-intro-controls:focus-within { animation: none; opacity: 1; }
+.zion-intro-invite button:focus-visible, .zion-intro-controls button:focus-visible {
+  outline: 1px solid #fff; outline-offset: 3px;
+}
+@keyframes zion-intro-breathe { 0%, 100% { opacity: .76; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zion-intro-controls { animation: none; } }
